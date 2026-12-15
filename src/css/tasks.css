@@ -1,5 +1,5 @@
 /* ---- 할 일 모음 (tasks.js): 모든 페이지의 할 일 블록 ---- */
-.modal.xp.tasks{height:min(680px,86vh)}
+.modal.xp.tasks{width:80vw;height:80vh;max-width:calc(100% - 20px);max-height:calc(100% - 20px)} /* 화면의 80%(가장자리 여백은 많아야 10%) */
 .tasks-ro{color:var(--muted)}
 .tasks-list{display:flex;flex-direction:column;gap:10px}
 .tasks-group{display:flex;flex-direction:column}
