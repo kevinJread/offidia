@@ -34,22 +34,22 @@ window.__dirtyScreen = (title) => { checkpoint(); S.doc.pages.find((p) => p.id =
   const homeTitle = await ev('pageById(S.doc.home).title')
 
   // ---- 1. 내용이 같다: 묻지 않고 잇는다. 아무것도 쓰지 않는다 ----
-  eq('same: connects without asking', await ev(`adopt(__mk('offidia.html', BOOT_BLOCK), true)`), true)
+  eq('same: connects without asking', await ev(`adopt(__mk('ophidian.html', BOOT_BLOCK), true)`), true)
   eq('same: no dialog, nothing written', [await hasModal(), await ev('__st.writes'), await ev('!!F.handle')], [false, 0, true])
-  ok(/offidia\.html에 연결했습니다\. 편집 내용이 실시간으로 저장됩니다/.test(await toastText()), 'same: toast says it is connected and saving live', await toastText())
+  ok(/ophidian\.html에 연결했습니다\. 편집 내용이 실시간으로 저장됩니다/.test(await toastText()), 'same: toast says it is connected and saving live', await toastText())
 
   // ---- 2. 파일은 이 화면이 연 그대로, 바뀐 것은 화면뿐: 묻지 않고 화면의 변경을 저장한다 ----
   await reset()
   await ev(`__dirtyScreen('MARK-SCREEN')`)
-  eq('mine: connects without asking', await ev(`adopt(__mk('offidia.html', BOOT_BLOCK), true)`), true)
+  eq('mine: connects without asking', await ev(`adopt(__mk('ophidian.html', BOOT_BLOCK), true)`), true)
   eq('mine: no dialog', await hasModal(), false)
   await page.waitForFunction(() => window.__ev('__st.writes > 0 && !dirty()'))
   eq('mine: my change written to the file', await ev('__diskDoc().pages.find((p) => p.id === S.doc.home).title'), 'MARK-SCREEN')
-  ok(/저장 안 된 변경을 offidia\.html에 저장하고 연결했습니다/.test(await toastText()), 'mine: toast says the unsaved changes were saved', await toastText())
+  ok(/저장 안 된 변경을 ophidian\.html에 저장하고 연결했습니다/.test(await toastText()), 'mine: toast says the unsaved changes were saved', await toastText())
 
   // ---- 3. 파일만 바뀌었다(이 화면을 연 뒤): 나란히 보이고, 불러오기를 권한다 ----
   await reset()
-  await start(`adopt(__mk('offidia.html', __edited((d) => { d.pages.find((p) => p.id === d.home).title = 'MARK-DISK'; d.pages.push({ id: 'p-new-disk', title: 'MARK-NEW', icon: '', parent: null, blocks: [] }); d.modified = new Date(Date.now() + 60000).toISOString() })), true)`)
+  await start(`adopt(__mk('ophidian.html', __edited((d) => { d.pages.find((p) => p.id === d.home).title = 'MARK-DISK'; d.pages.push({ id: 'p-new-disk', title: 'MARK-NEW', icon: '', parent: null, blocks: [] }); d.modified = new Date(Date.now() + 60000).toISOString() })), true)`)
   await page.waitForSelector('.modal h2:text-is("파일과 화면의 내용이 다릅니다")')
   eq('file changed: sides tagged (file changed · no unsaved changes), file is newer', await sides(),
     [{ side: 'file', tag: '이 화면을 연 뒤 바뀜', newer: true }, { side: 'screen', tag: '저장 안 된 변경 없음', newer: false }])
@@ -62,12 +62,12 @@ window.__dirtyScreen = (title) => { checkpoint(); S.doc.pages.find((p) => p.id =
   await page.click('.modal .acts button:has-text("파일 내용 불러오기")')
   eq('file changed: connected', await result(), true)
   eq('file changed: screen shows the file, nothing written', [await ev('pageById(S.doc.home).title'), await ev(`!!pageById('p-new-disk')`), await ev('__st.writes'), await ev('dirty()')], ['MARK-DISK', true, 0, false])
-  ok(/offidia\.html의 내용을 불러오고 연결했습니다/.test(await toastText()), 'file changed: toast says it loaded and how to undo', await toastText())
+  ok(/ophidian\.html의 내용을 불러오고 연결했습니다/.test(await toastText()), 'file changed: toast says it loaded and how to undo', await toastText())
 
   // ---- 4. 양쪽 다 바뀌었다: 권하는 쪽 없이 묻는다. 덮어쓰기를 고르면 화면이 파일에 들어간다 ----
   await reset()
   await ev(`__dirtyScreen('MARK-MINE')`)
-  await start(`adopt(__mk('offidia.html', __edited((d) => { d.pages.find((p) => p.id === d.home).title = 'MARK-THEIRS' })), true)`)
+  await start(`adopt(__mk('ophidian.html', __edited((d) => { d.pages.find((p) => p.id === d.home).title = 'MARK-THEIRS' })), true)`)
   await page.waitForSelector('.modal h2:text-is("파일과 화면의 내용이 다릅니다")')
   eq('both: sides tagged', (await sides()).map((s) => s.tag), ['이 화면을 연 뒤 바뀜', '저장 안 된 변경 있음'])
   eq('both: no recommended button', (await buttons()).some((b) => b.endsWith('*')), false)
@@ -80,7 +80,7 @@ window.__dirtyScreen = (title) => { checkpoint(); S.doc.pages.find((p) => p.id =
 
   // ---- 5. 취소: 잇지도 바꾸지도 않는다 ----
   await reset()
-  await start(`adopt(__mk('offidia.html', __edited((d) => { d.pages.find((p) => p.id === d.home).title = 'MARK-X' })), true)`)
+  await start(`adopt(__mk('ophidian.html', __edited((d) => { d.pages.find((p) => p.id === d.home).title = 'MARK-X' })), true)`)
   await page.waitForSelector('.modal .sc-sides')
   await page.keyboard.press('Escape')
   eq('cancel: not connected, screen and file untouched', [await result(), await ev('!!F.handle'), await ev('pageById(S.doc.home).title'), await ev('__st.writes')], [false, false, homeTitle, 0])
@@ -97,7 +97,7 @@ window.__dirtyScreen = (title) => { checkpoint(); S.doc.pages.find((p) => p.id =
   // ---- 7. 기억한 이 파일에 다시 이을 때(own): 바뀐 것이 화면뿐이면 묻지 않고 저장한다(예전에는 "파일이 바뀌어 있습니다"라고 잘못 물었다) ----
   await reset()
   await ev(`__dirtyScreen('MARK-OWN')`)
-  eq('own: reconnects without asking', await ev(`adopt(__mk('offidia.html', BOOT_BLOCK), true, false, true)`), true)
+  eq('own: reconnects without asking', await ev(`adopt(__mk('ophidian.html', BOOT_BLOCK), true, false, true)`), true)
   eq('own: no dialog', await hasModal(), false)
   await page.waitForFunction(() => window.__ev('__st.writes > 0 && !dirty()'))
   eq('own: change saved', await ev('__diskDoc().pages.find((p) => p.id === S.doc.home).title'), 'MARK-OWN')
@@ -105,7 +105,7 @@ window.__dirtyScreen = (title) => { checkpoint(); S.doc.pages.find((p) => p.id =
   // ---- 8. 묻지 않는 연결(interactive가 아님): 물어야 할 상황이면 잇지 않는다 ----
   await reset()
   await ev(`__dirtyScreen('MARK-QUIET')`)
-  eq('quiet: both changed → not connected, no dialog', [await ev(`adopt(__mk('offidia.html', __edited((d) => { d.pages.find((p) => p.id === d.home).title = 'MARK-T' })), false)`), await hasModal()], [false, false])
+  eq('quiet: both changed → not connected, no dialog', [await ev(`adopt(__mk('ophidian.html', __edited((d) => { d.pages.find((p) => p.id === d.home).title = 'MARK-T' })), false)`), await hasModal()], [false, false])
 
   // ---- 9. 연결 안내: 본문은 한 줄(이 파일을 고르라는 것), 다른 길은 어디서 열었는지에 따라 ----
   await reset()
@@ -118,7 +118,7 @@ window.__dirtyScreen = (title) => { checkpoint(); S.doc.pages.find((p) => p.id =
     return r
   }
   const g = await guide('edit')
-  eq('guide: body is one line naming this file, then the way to import other files', g.body, ['P:지금 연 offidia.html을(를) 고르면 편집 내용이 그 파일에 실시간으로 저장됩니다.', 'P:Markdown · Word 같은 다른 파일을 열려면 가져오기…를 쓰세요. 이 문서에 페이지로 들어옵니다.'])
+  eq('guide: body is one line naming this file, then the way to import other files', g.body, ['P:지금 연 ophidian.html을(를) 고르면 편집 내용이 그 파일에 실시간으로 저장됩니다.', 'P:Markdown · Word 같은 다른 파일을 열려면 가져오기…를 쓰세요. 이 문서에 페이지로 들어옵니다.'])
   eq('guide from edit: 연결 없이 편집', g.buttons, ['취소', '연결 없이 편집', '클라우드…', '파일 선택…*'])
   eq('guide: cancel returns null', g.result, null)
   eq('guide from Ctrl+S: 사본 다운로드 instead', (await guide('save')).buttons, ['취소', '사본 다운로드', '클라우드…', '파일 선택…*'])

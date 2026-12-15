@@ -1,6 +1,6 @@
 // 조작 테스트 공통 준비. tests/*.test.js 가 맨 위에서 require('./lib/harness') 로 쓴다.
 //
-// - 대상: 저장소 루트의 빌드된 offidia.html (OFFIDIA_HTML 로 바꿀 수 있다). 원본은 읽기만 하고,
+// - 대상: 저장소 루트의 빌드된 ophidian.html (OFFIDIA_HTML 로 바꿀 수 있다). 원본은 읽기만 하고,
 //   테스트마다 OS 임시 폴더에 전용 폴더를 만들어 그 안의 사본을 연다. 화면 캡처·내려받은 파일도 그 폴더에 쓰고 끝나면 지운다
 //   (OFFIDIA_KEEP_TMP=1 이면 남긴다).
 // - playwright-core 는 저장소에 없다. NODE_PATH(…/node_modules) 또는 OFFIDIA_PLAYWRIGHT(playwright-core 폴더나
@@ -12,7 +12,7 @@
 const fs = require('fs'), os = require('os'), path = require('path')
 
 const ROOT = path.resolve(__dirname, '..', '..')
-const TARGET = path.resolve(process.env.OFFIDIA_HTML || path.join(ROOT, 'offidia.html'))
+const TARGET = path.resolve(process.env.OFFIDIA_HTML || path.join(ROOT, 'ophidian.html'))
 const FIXTURES = path.join(__dirname, '..', 'fixtures')
 
 const GUIDE = [
@@ -95,7 +95,7 @@ function targetHtml({ empty = false, hook = false } = {}) {
   return s
 }
 // 사본을 임시 폴더에 만든다. kind: 'full' | 'empty' | 'full+hook' | 'empty+hook'. 돌려주는 값은 사본의 경로.
-function copy(name = 'offidia.html', kind = 'full') {
+function copy(name = 'ophidian.html', kind = 'full') {
   const p = tmp(name)
   fs.mkdirSync(path.dirname(p), { recursive: true })
   if (kind === 'full') fs.copyFileSync(TARGET, p)
@@ -136,7 +136,7 @@ function watchErrors(page, { ignore = /ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCON
   return errs
 }
 // 자주 쓰는 한 벌: 브라우저 + 컨텍스트(파일 선택 창 제거) + 페이지(오류 수집) → 사본 열기
-async function open({ kind = 'full', name = 'offidia.html', hash = '', viewport = { width: 1300, height: 900 }, colorScheme = 'light', timeout = 8000, edit = false, ignore } = {}) {
+async function open({ kind = 'full', name = 'ophidian.html', hash = '', viewport = { width: 1300, height: 900 }, colorScheme = 'light', timeout = 8000, edit = false, ignore } = {}) {
   const file = copy(name, kind)
   const browser = await chromium.launch()
   const ctx = await browser.newContext({ viewport, colorScheme })

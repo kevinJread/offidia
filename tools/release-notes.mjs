@@ -12,7 +12,7 @@
 //   OPENAI_BASE_URL(없으면 https://api.openai.com/v1), OFFIDIA_GH(쓸 gh. .js · .mjs 면 node 로 돌린다 — 시험용)
 //
 // 범위: 이 릴리즈의 소스 커밋과, 이 버전보다 낮은 v태그 중 가장 높은 것(지난 릴리즈)의 소스 커밋 사이.
-//   소스 커밋 = 태그가 가리키는 릴리즈 커밋(트리에 offidia.html 이 있는 것)의 부모. 태그가 아직 없으면(Publish 중) HEAD.
+//   소스 커밋 = 태그가 가리키는 릴리즈 커밋(트리에 ophidian.html 이 있는 것)의 부모. 태그가 아직 없으면(Publish 중) HEAD.
 // OpenAI 에 보내는 것: 그 사이 커밋의 제목 · 본문, 바뀐 파일 통계, 새로 생기거나 바뀐 영어 화면 글(src/js/i18n-en.js 의 더한 줄).
 //   코드 본문은 보내지 않는다. 노트는 앱의 업데이트 대화상자에도 보이므로 "### 제목"과 "- 목록" 줄만 쓰게 한다(app-update.js 의 updNotesEl).
 // 실패: --ai 인데 키가 없으면 Actions 에서는 경고만 하고 노트를 그대로 두며(종료 코드 0), 손으로 돌릴 때는 멈춘다.
@@ -42,10 +42,10 @@ function git(args, { root = ROOT, allowFail = false } = {}) {
   }
   return r.stdout.replace(/\n$/, '')
 }
-/** 태그나 커밋 → 소스 커밋. 릴리즈 커밋(트리에 빌드한 offidia.html 이 있다)이면 그 부모 */
+/** 태그나 커밋 → 소스 커밋. 릴리즈 커밋(트리에 빌드한 ophidian.html 이 있다)이면 그 부모 */
 export function sourceOf(ref, root = ROOT) {
   const c = git(['rev-parse', '--verify', `${ref}^{commit}`], { root })
-  const built = git(['ls-tree', '--name-only', c, 'offidia.html'], { root }) === 'offidia.html'
+  const built = git(['ls-tree', '--name-only', c, 'ophidian.html'], { root }) === 'ophidian.html'
   return built ? git(['rev-parse', `${c}^1`], { root }) : c
 }
 /** version 보다 낮은 v태그 중 가장 높은 것(없으면 null). 이 저장소에 있는 태그만 본다 */
@@ -61,7 +61,7 @@ export function commitsBetween(from, to, root = ROOT) {
 }
 /** 커밋 제목으로 만든 노트(Publish 가 릴리즈를 만들 때 쓴다. Actions 가 곧 영어 노트로 바꾼다) */
 export function plainNotes(commits, { first = false, prev = '' } = {}) {
-  if (first) return 'First release. Download offidia.html and open it in Chrome or Edge.\n'
+  if (first) return 'First release. Download ophidian.html and open it in Chrome or Edge.\n'
   const groups = { feat: [], fix: [], other: [] }
   for (const c of commits) {
     const m = /^(\w+)(?:\([^)]*\))?!?:\s*(.+)$/.exec(c.subject)

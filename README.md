@@ -11,13 +11,13 @@ Your notes, the viewer and the editor travel together. Open the file in a browse
 
 no server, no install, no account, no subscription.
 
-**[Try Ophidian in your browser](https://cr545l.github.io/offidia/)**
+**[Try Ophidian in your browser](https://kevinjread.github.io/offidia/)**
 
-[![Latest release](https://img.shields.io/github/v/release/cr545l/offidia?label=release&color=2383e2)](https://github.com/cr545l/offidia/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/kevinJread/offidia?label=release&color=2383e2)](https://github.com/kevinJread/offidia/releases/latest)
 ![One file](https://img.shields.io/badge/app-one%20HTML%20file-555)
 ![Runtime dependencies: 0](https://img.shields.io/badge/runtime%20dependencies-0-2ea44f)
 
-<a href="https://cr545l.github.io/offidia/">
+<a href="https://kevinjread.github.io/offidia/">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/media/hero-dark.png">
     <img src="docs/media/hero-light.png" alt="offidia: a page with a cover image, the page tree in the sidebar and an English sample document" width="900">
@@ -32,7 +32,7 @@ no server, no install, no account, no subscription.
 
 ## Why Ophidian
 
-- **One file is the whole app.** `offidia.html` holds the editor and your document. Copy it, mail it,
+- **One file is the whole app.** `ophidian.html` holds the editor and your document. Copy it, mail it,
   keep it on a USB stick or in git. Whoever opens it gets both the notes and the app that edits them.
 - **It saves into itself.** In Chrome or Edge, press **✏️ Edit** and pick the same file once.
   From then on every change is written back into the file as you type. Only the document block is
@@ -52,7 +52,7 @@ a line: `#`, `-`, `1.`, `[]`, `>`, `>>` (toggle), ` ``` ` and `---`. Inside a li
 `~~strike~~`, `` `code` `` and `$$math$$` turn into formatting as you type. Select text to get the
 formatting toolbar: bold, italic, underline, strike, code, highlight, link, comment, math and colors.
 
-The top bar shows **● Saved · offidia.html**: the edit has already been written to the file.
+The top bar shows **● Saved · ophidian.html**: the edit has already been written to the file.
 
 ![Typing a heading with the slash menu, a bullet with Markdown shortcuts, a to-do, then highlighting text from the toolbar and checking the to-do](docs/media/editing.gif)
 
@@ -113,7 +113,7 @@ also drop them on the window.
   there is no server in between. If an import is cut off, running it again reuses what was already downloaded.
 - **Obsidian**: the vault folder (**Choose folder…**) or its zip. Wikilinks, callouts, highlights, embedded
   attachments and folder notes come along, and Bases become databases with their views and filters.
-- **Another Ophidian notebook**: **From Ophidian…** lists the pages of another `offidia.html` so you can pick
+- **Another Ophidian notebook**: **From Ophidian…** lists the pages of another `ophidian.html` so you can pick
   the ones to bring over. Links to pages you leave behind become plain text, and the notebook's page templates
   and custom emoji can come too.
 - **A folder** of notes becomes a page, with its subfolders as sub-pages.
@@ -129,7 +129,7 @@ far. Everything goes into the document at once at the end, and a single undo tak
 ### Take them out
 
 **Export** writes a page, a page with its sub-pages, or everything as Markdown (databases as CSV),
-HTML or PDF, zipped when there is more than one file. **Download a copy** saves a new `offidia.html` with your
+HTML or PDF, zipped when there is more than one file. **Download a copy** saves a new `ophidian.html` with your
 current notes inside. Both are in the document menu: click the notebook name at the bottom of the sidebar.
 
 ### Let AI do the editing
@@ -149,7 +149,7 @@ The chat starts with the current page; add other pages with `@`. It uses your ow
 ### Let other tools edit the file
 
 Because the document is JSON inside the file, anything that can write a file can update your notes.
-Here a small script opens the same `offidia.html` through its own file handle and rewrites only the
+Here a small script opens the same `ophidian.html` through its own file handle and rewrites only the
 document block: first it adds a task, then it marks two tasks done. The open editor checks the file every
 second, reloads the change and says **Loaded changes from the file**.
 If both sides changed, it asks which version to keep.
@@ -166,7 +166,7 @@ If both sides changed, it asks which version to keep.
   that show up in the sidebar **Inbox**, add emoji with `:name:`.
 - **Cloud saving**: choose **Connect to cloud / file / WebDAV…** in the document menu to save to Dropbox or Google Drive
   as you type, straight from the browser. You register your own Dropbox or Google app once and enter its credentials.
-- **WebDAV server saving**: put `offidia.html` on a WebDAV server (for example Apache `mod_dav`, rclone `serve webdav`
+- **WebDAV server saving**: put `ophidian.html` on a WebDAV server (for example Apache `mod_dav`, rclone `serve webdav`
   or WsgiDAV) and open it from there. Ophidian sends an `OPTIONS` request for the file, and if the server answers with a
   `DAV` header, every edit is written back to the same address with `PUT`, guarded by `If-Match` so a save made
   elsewhere is never overwritten silently. Sign-in is left to the browser's own HTTP authentication; Ophidian never
@@ -180,10 +180,10 @@ If both sides changed, it asks which version to keep.
 
 ## Getting started
 
-1. Download `offidia.html` from the [latest release](https://github.com/cr545l/offidia/releases/latest),
+1. Download `ophidian.html` from the [latest release](https://github.com/kevinJread/offidia/releases/latest),
    or build it yourself: clone this repository and run `node tools/build.mjs` (Node.js only, no packages).
 2. Open it in **Chrome** or **Edge**.
-3. Click **✏️ Edit** in the top-right corner and choose the same `offidia.html` file to allow writing to it.
+3. Click **✏️ Edit** in the top-right corner and choose the same `ophidian.html` file to allow writing to it.
    Your changes are now saved into the file as you type. Next time you open it, the browser only asks to confirm the permission.
 
 Firefox and Safari do not have the File System Access API, so they cannot write back into the file.
@@ -195,7 +195,7 @@ To keep separate notebooks, copy the file. Each copy carries its own document.
 > [!TIP]
 > **Keeping your notebook in Google Drive?** Drive does not preview HTML files. Install
 > [Drive HTML Viewer](https://chromewebstore.google.com/detail/drive-html-viewer/ekibjoidfdomfnaifepmdnjloapjmknl)
-> for Chrome and `offidia.html` opens rendered right in Drive, so you can use your notes without downloading the file first.
+> for Chrome and `ophidian.html` opens rendered right in Drive, so you can use your notes without downloading the file first.
 
 ## Updating
 
@@ -209,12 +209,12 @@ Click it to read the release notes, then press **Update**:
   **✏️ Edit** does.
 - If the page was opened from a WebDAV server and is connected to it, the new version is written back to the same
   address on the server and the page reloads.
-- In Firefox and Safari, or when the page was opened from a web address, you get a new `offidia.html`
+- In Firefox and Safari, or when the page was opened from a web address, you get a new `ophidian.html`
   with your document inside. Replace your old file with it.
 
 Ophidian asks GitHub for the latest release a few seconds after it opens, at most once every 12 hours,
 and remembers the answer, so the badge also shows offline. You can turn this off in the update dialog
-(document menu › **Check for updates**). If the download fails, get `offidia.html` from the releases
+(document menu › **Check for updates**). If the download fails, get `ophidian.html` from the releases
 page and choose it with **From a downloaded file…**.
 
 ## Keyboard shortcuts
@@ -261,7 +261,7 @@ Press **Ctrl+Shift+/** in the app for the full list. On a Mac, use ⌘ instead o
   (`{ "props", "views" }`); its child pages are the rows, with their values in `props`.
 - Blocks look like `{ "type": "p", "html": "…" }`, `{ "type": "code", "text": "…", "lang": "js" }` or
   `{ "type": "equation", "tex": "…" }`. Nesting uses `indent`.
-- The comment at the top of `offidia.html` documents every field: blocks, mentions, dates, comments,
+- The comment at the top of `ophidian.html` documents every field: blocks, mentions, dates, comments,
   databases, trash, templates and history.
 
 ### `window.offidia`
@@ -282,7 +282,7 @@ offidia.importNotion({ token })                  // import from the Notion API
 
 ## Development
 
-`offidia.html` is a build output and is not committed. Edit the files in `src/` and rebuild.
+`ophidian.html` is a build output and is not committed. Edit the files in `src/` and rebuild.
 
 ```text
 src/
@@ -291,8 +291,8 @@ src/
   css/*.css     styles, in the order listed in css/order.txt
   js/*.js       scripts, in the order listed in js/order.txt (joined into one scope, no modules)
 tools/
-  build.mjs     src/ → offidia.html
-  split.mjs     offidia.html → src/ (for changes that arrive as a single file)
+  build.mjs     src/ → ophidian.html
+  split.mjs     ophidian.html → src/ (for changes that arrive as a single file)
   test.mjs      runs tests/*.test.js in headless Chromium
   icons.mjs     regenerates the bundled Lucide icons (the UI subset, and with tags.json the full page-icon set)
   twemoji.mjs   regenerates the bundled Twemoji images for the emoji the app uses
@@ -302,9 +302,9 @@ tools/
 ```
 
 ```bash
-node tools/build.mjs              # build offidia.html from src/
-node tools/build.mjs --check      # exit 1 if offidia.html does not match src/
-node tools/build.mjs --keep-doc   # rebuild the app but keep the document already in offidia.html
+node tools/build.mjs              # build ophidian.html from src/
+node tools/build.mjs --check      # exit 1 if ophidian.html does not match src/
+node tools/build.mjs --keep-doc   # rebuild the app but keep the document already in ophidian.html
 node tools/build.mjs --reset-doc  # rebuild with the starter document from src/doc.json
 ```
 

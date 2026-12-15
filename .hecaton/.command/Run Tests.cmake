@@ -2,12 +2,12 @@ cmake_minimum_required(VERSION 3.20)
 
 # 조작 테스트 전체 실행. node tools/test.mjs 를 돌린다(tests/*.test.js 를 헤드리스 Chromium 으로).
 #
-# 테스트 대상은 저장소의 offidia.html 이 아니라 src 에서 새로 묶은 "시험용 사본"이다.
-#   - 저장소의 offidia.html 에는 앱이 쓴 사용자 문서가 들어 있어서, test.mjs 가 먼저 돌리는
+# 테스트 대상은 저장소의 ophidian.html 이 아니라 src 에서 새로 묶은 "시험용 사본"이다.
+#   - 저장소의 ophidian.html 에는 앱이 쓴 사용자 문서가 들어 있어서, test.mjs 가 먼저 돌리는
 #     build.mjs --check 를 통과하지 못한다(문서가 src/doc.json 과 다르면 실패). 시작 문서를 전제하는
 #     테스트도 있다. 그래서 src 와 시작 문서(src/doc.json)로 OS 임시 폴더에 따로 묶고, OFFIDIA_HTML 로
 #     그 사본을 가리킨 채 --no-check 로 돌린다.
-#   - 그래서 지금 src 그대로를 시험하고(offidia.html 을 다시 묶지 않아도 된다), 저장소의 offidia.html 은
+#   - 그래서 지금 src 그대로를 시험하고(ophidian.html 을 다시 묶지 않아도 된다), 저장소의 ophidian.html 은
 #     읽지도 쓰지도 않는다. 사본은 워크트리 경로마다 따로 둔다(동시에 돌려도 겹치지 않게).
 #
 # playwright-core 는 저장소에 넣지 않는다(tools/test.mjs 머리 주석). 환경변수 OFFIDIA_PLAYWRIGHT 나
@@ -104,7 +104,7 @@ file(TO_CMAKE_PATH "${tmp_root}" tmp_root)
 string(SHA1 worktree_hash "${WORKTREE_PATH}")
 string(SUBSTRING "${worktree_hash}" 0 10 worktree_hash)
 set(TEST_HTML_DIR "${tmp_root}/offidia-run-tests-${worktree_hash}")
-set(TEST_HTML "${TEST_HTML_DIR}/offidia.html")
+set(TEST_HTML "${TEST_HTML_DIR}/ophidian.html")
 file(MAKE_DIRECTORY "${TEST_HTML_DIR}")
 
 message(STATUS "[2/3] Building test copy: ${TEST_HTML}")

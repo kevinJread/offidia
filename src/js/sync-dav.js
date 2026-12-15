@@ -1,7 +1,7 @@
 // ===================================================================
 // 서버 저장: 이 페이지를 내준 WebDAV 서버에, 이 파일 그 자리로 실시간 저장한다
 // ===================================================================
-// offidia.html을 WebDAV 서버(Apache · nginx의 dav 모듈, Caddy, rclone serve webdav, dufs …)에 올려 두고 http(s)로 열면,
+// ophidian.html을 WebDAV 서버(Apache · nginx의 dav 모듈, Caddy, rclone serve webdav, dufs …)에 올려 두고 http(s)로 열면,
 // 편집 내용을 그 주소에 PUT으로 다시 쓴다. TiddlyWiki의 PUT saver와 같은 방식이다.
 // · 알아보기: 페이지 주소에 OPTIONS를 보내 DAV 머리글이 오면 쓸 수 있는 서버로 본다(davDetect).
 //   부팅 때는 인증 정보를 싣지 않고 묻는다. 그래야 브라우저 로그인 창이 뜨지 않는다. 401이 오면:
@@ -162,7 +162,7 @@ function davHandle(target, initial) {
 const davAddressKey = () => 'offidia:dav-address:' + (cloudHome || S.doc.docId)
 
 async function davConnectAddress() {
-  const address = h('input', { type: 'url', value: lsGet(davAddressKey(), ''), placeholder: 'https://server.example/offidia.html' })
+  const address = h('input', { type: 'url', value: lsGet(davAddressKey(), ''), placeholder: 'https://server.example/ophidian.html' })
   const user = h('input', { autocomplete: 'username' })
   const password = h('input', { type: 'password', autocomplete: 'current-password' })
   const row = (label, input) => h('label', { class: 'cl-field' }, h('span', null, label), input)

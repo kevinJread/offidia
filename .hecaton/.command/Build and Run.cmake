@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
 
 # 빌드하고 브라우저로 열기. Build 커맨드(Build.cmake — node tools/build.mjs --keep-doc)를 그대로 돌린 뒤
-# WORKTREE_PATH 의 offidia.html 을 브라우저로 연다. 빌드가 실패하면 열지 않는다.
+# WORKTREE_PATH 의 ophidian.html 을 브라우저로 연다. 빌드가 실패하면 열지 않는다.
 #
 # 브라우저: 기본은 OS 의 기본 브라우저(.html 을 여는 프로그램). 편집 모드의 "파일에 바로 저장"은 File System Access API 가
 # 있는 Chrome · Edge 에서만 되므로, 기본 브라우저가 다르면 환경변수 OFFIDIA_BROWSER 에 브라우저 실행 파일 경로를 준다
@@ -17,7 +17,7 @@ endif()
 # WORKTREE_PATH 폴백 · node 찾기 · 빌드 · 실패 시 FATAL_ERROR 까지 Build.cmake 가 한다.
 include("${BUILD_COMMAND_SCRIPT}")
 
-set(OFFIDIA_HTML "${WORKTREE_PATH}/offidia.html")
+set(OFFIDIA_HTML "${WORKTREE_PATH}/ophidian.html")
 if(NOT EXISTS "${OFFIDIA_HTML}")
     message(FATAL_ERROR "Built file not found: ${OFFIDIA_HTML}")
 endif()

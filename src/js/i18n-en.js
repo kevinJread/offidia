@@ -2410,7 +2410,7 @@ I18N.en = {
   '이 파일의 앱 버전을 알 수 없습니다(업데이트 기능이 없던 옛 파일?)': 'Can’t tell this file’s app version (an old file from before updates?)',
   '받은 파일의 버전({got})이 릴리즈({want})와 다릅니다': 'The downloaded file’s version ({got}) doesn’t match the release ({want})',
   '내려받기가 너무 오래 걸립니다': 'The download is taking too long',
-  '릴리즈 {tag}에 offidia.html이 없습니다. Publish 커맨드로 올린 릴리즈인지 확인하세요.': 'Release {tag} has no offidia.html. Check that it was published with the Publish command.',
+  '릴리즈 {tag}에 ophidian.html이 없습니다. Publish 커맨드로 올린 릴리즈인지 확인하세요.': 'Release {tag} has no ophidian.html. Check that it was published with the Publish command.',
   '새 버전을 받지 못했습니다 ({status})': 'Couldn’t download the new version ({status})',
   '선택 창에서 지금 열려 있는 이 파일을 고르세요. 파일 경로를 클립보드에 복사했습니다(Ctrl+V).': 'In the file picker, choose this file you have open. Its path is on the clipboard (Ctrl+V).',
   '선택 창에서 지금 열려 있는 이 파일을 고르세요.': 'In the file picker, choose this file you have open.',
@@ -2431,7 +2431,7 @@ I18N.en = {
   '파일과의 충돌을 먼저 해결하세요': 'Resolve the conflict with the file first',
   '파일이 다른 곳에서 바뀌었습니다. 바뀐 내용을 불러온 뒤 다시 시도하세요.': 'The file was changed elsewhere. Load the changes, then try again.',
   '업데이트하지 못했습니다': 'Couldn’t update',
-  '릴리즈 페이지에서 offidia.html을 내려받은 뒤 “받은 파일로…”를 눌러 그 파일을 고르면 같은 방법으로 업데이트합니다.': 'Download offidia.html from the releases page, then click “From a downloaded file…” and choose it to update the same way.',
+  '릴리즈 페이지에서 ophidian.html을 내려받은 뒤 “받은 파일로…”를 눌러 그 파일을 고르면 같은 방법으로 업데이트합니다.': 'Download ophidian.html from the releases page, then click “From a downloaded file…” and choose it to update the same way.',
   '릴리즈 페이지 열기': 'Open the releases page',
 
   // ui-dialog.js

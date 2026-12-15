@@ -38,7 +38,7 @@ const DOC = {
   ],
 }
 ;(async () => {
-  fs.copyFileSync(SRC, path.join(DIR, 'offidia.html'))
+  fs.copyFileSync(SRC, path.join(DIR, 'ophidian.html'))
   const browser = await chromium.launch()
   const ctx = await browser.newContext({ viewport: { width: 1200, height: 900 }, acceptDownloads: true })
   const page = await ctx.newPage()
@@ -46,7 +46,7 @@ const DOC = {
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message))
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|net::ERR|favicon|CORS|Access to fetch/i.test(m.text())) errors.push('console: ' + m.text()) })
   await page.addInitScript(() => { delete window.showOpenFilePicker })
-  await page.goto('file:///' + path.join(DIR, 'offidia.html').replace(/\\/g, '/'))
+  await page.goto('file:///' + path.join(DIR, 'ophidian.html').replace(/\\/g, '/'))
   await page.waitForSelector('.blk')
   const load = async (doc = DOC, at = doc.home) => { await page.evaluate(([d, at]) => { window.offidia.loadDoc(d); location.hash = '#p/' + at }, [doc, at]); await page.waitForTimeout(80) }
   const doc = () => page.evaluate(() => window.offidia.doc())

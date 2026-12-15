@@ -2,4 +2,4 @@
 palette_usage.json
 .hecaton/
 # 빌드 결과물(node tools/build.mjs). 앱이 편집 내용을 이 파일에 쓰므로 버전 관리하지 않는다. 고치는 곳은 src/ 다.
-/offidia.html
+/ophidian.html

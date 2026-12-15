@@ -1,15 +1,15 @@
 #!/usr/bin/env node
-// src/ → offidia.html (빌드). Node 내장 모듈만 쓴다. 변환·축소 없이 정해진 순서대로 이어 붙이기만 한다.
+// src/ → ophidian.html (빌드). Node 내장 모듈만 쓴다. 변환·축소 없이 정해진 순서대로 이어 붙이기만 한다.
 //
-//   node tools/build.mjs              src를 묶어 저장소 루트의 offidia.html 을 쓴다
-//   node tools/build.mjs --check      루트 offidia.html 이 src와 같은지만 본다(다르면 종료 코드 1)
-//   node tools/build.mjs --keep-doc   지금 offidia.html 에 들어 있는 문서(#offidia-doc)와 제목(<title>)은 그대로 두고 앱만 새로 묶는다
-//   node tools/build.mjs --reset-doc  지금 offidia.html 의 문서를 버리고 시작 문서(src/doc.json)로 묶는다
+//   node tools/build.mjs              src를 묶어 저장소 루트의 ophidian.html 을 쓴다
+//   node tools/build.mjs --check      루트 ophidian.html 이 src와 같은지만 본다(다르면 종료 코드 1)
+//   node tools/build.mjs --keep-doc   지금 ophidian.html 에 들어 있는 문서(#offidia-doc)와 제목(<title>)은 그대로 두고 앱만 새로 묶는다
+//   node tools/build.mjs --reset-doc  지금 ophidian.html 의 문서를 버리고 시작 문서(src/doc.json)로 묶는다
 //   --out <파일>  결과를 다른 곳에 쓴다      --src <폴더>  다른 src 폴더를 쓴다
 //
 // 개발 안내
-// - 고치는 곳은 src/ 다. 루트의 offidia.html 은 빌드 결과물이니 직접 고치지 않는다.
-//   offidia.html 은 버전 관리하지 않는다(.gitignore). 커밋하는 것은 src/ 뿐이고, 받은 쪽은 node tools/build.mjs 로 만든다.
+// - 고치는 곳은 src/ 다. 루트의 ophidian.html 은 빌드 결과물이니 직접 고치지 않는다.
+//   ophidian.html 은 버전 관리하지 않는다(.gitignore). 커밋하는 것은 src/ 뿐이고, 받은 쪽은 node tools/build.mjs 로 만든다.
 // - 구조
 //     src/index.html    뼈대(head, 머리 주석, body). <!--@build:doc--> <!--@build:css--> <!--@build:js--> 줄이
 //                       각각 문서, CSS, JS가 들어갈 자리다. 스크립트를 감싸는 'use strict'; (() => { … })(); 도 여기 있다.
@@ -23,10 +23,10 @@
 // - 파일 추가: src/js(또는 src/css)에 파일을 만들고, order.txt 의 들어갈 자리에 이름을 한 줄 더한다.
 //   order.txt 에 없는 파일이 폴더에 있으면 빌드가 실패한다. 줄 끝은 LF, 파일은 줄바꿈으로 끝낸다.
 //   새 기능은 관련 있는 조각 바로 뒤에 새 파일로 두면 병행 작업끼리 덜 겹친다.
-// - 문서 보존: 앱은 편집 모드에서 자기 파일의 #offidia-doc 블록을 다시 쓴다. 그래서 루트 offidia.html 을 열어
+// - 문서 보존: 앱은 편집 모드에서 자기 파일의 #offidia-doc 블록을 다시 쓴다. 그래서 루트 ophidian.html 을 열어
 //   글을 썼다면 그 안의 문서는 src/doc.json 과 다르다. 이때 빌드는 덮어쓰지 않고 멈춘다.
 //   문서를 살리려면 --keep-doc, 버리고 시작 문서로 되돌리려면 --reset-doc.
-// - 단일 offidia.html 로 받은 변경(앱 코드를 직접 고친 사본 등)은 node tools/split.mjs <파일> 로 src에 다시 펼친다.
+// - 단일 ophidian.html 로 받은 변경(앱 코드를 직접 고친 사본 등)은 node tools/split.mjs <파일> 로 src에 다시 펼친다.
 // - 아이콘: 화면 아이콘은 src/js/icons-data.js(Lucide 중 쓰는 것만, 자동 생성)의 SVG 다. 새 아이콘 이름을 쓰면
 //   node tools/icons.mjs <icons.json> 으로 다시 만든다. 쓰는데 묶음에 없는 이름이 있으면 빌드가 멈춘다.
 // - 이모지 그림: 이모지 아이콘은 src/js/twemoji-data.js(소스에 적힌 이모지의 Twemoji SVG를 압축한 것, 자동 생성)로 그린다.
@@ -49,7 +49,7 @@ import { i18nReport } from './i18n.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const args = process.argv.slice(2)
-const opt = { src: path.join(root, 'src'), out: path.join(root, 'offidia.html'), check: false, keepDoc: false, resetDoc: false }
+const opt = { src: path.join(root, 'src'), out: path.join(root, 'ophidian.html'), check: false, keepDoc: false, resetDoc: false }
 for (let i = 0; i < args.length; i++) {
   const a = args[i]
   if (a === '--check') opt.check = true
@@ -203,7 +203,7 @@ if (opt.check) {
   const a = existing.split('\n'), b = built.html.split('\n')
   let i = 0
   while (i < a.length && i < b.length && a[i] === b[i]) i++
-  die(`${rel(opt.out)} 이(가) src와 다릅니다(처음 다른 곳: ${i + 1}번째 줄). node tools/build.mjs 로 다시 묶거나, offidia.html 쪽이 최신이면 node tools/split.mjs 로 src를 다시 만드세요.`)
+  die(`${rel(opt.out)} 이(가) src와 다릅니다(처음 다른 곳: ${i + 1}번째 줄). node tools/build.mjs 로 다시 묶거나, ophidian.html 쪽이 최신이면 node tools/split.mjs 로 src를 다시 만드세요.`)
 }
 
 // ---- 쓰기 ----
