@@ -2,7 +2,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/logo-dark.svg">
-  <img src="docs/media/logo.svg" alt="offidia logo: a book with a serif A on its cover" width="260">
+  <img src="docs/media/logo.svg" alt="Ophidian logo: a book with a serif A on its cover" width="260">
 </picture>
 
 **A complete note-taking app in a single HTML file.**<br>
@@ -11,7 +11,7 @@ Your notes, the viewer and the editor travel together. Open the file in a browse
 
 no server, no install, no account, no subscription.
 
-**[Try Offidia in your browser](https://cr545l.github.io/offidia/)**
+**[Try Ophidian in your browser](https://cr545l.github.io/offidia/)**
 
 [![Latest release](https://img.shields.io/github/v/release/cr545l/offidia?label=release&color=2383e2)](https://github.com/cr545l/offidia/releases/latest)
 ![One file](https://img.shields.io/badge/app-one%20HTML%20file-555)
@@ -30,7 +30,7 @@ no server, no install, no account, no subscription.
 > The interface comes in English, Korean, Simplified Chinese and Japanese. It follows your browser's language; to switch, click the notebook
 > name at the bottom of the sidebar and choose **Language**.
 
-## Why offidia
+## Why Ophidian
 
 - **One file is the whole app.** `offidia.html` holds the editor and your document. Copy it, mail it,
   keep it on a USB stick or in git. Whoever opens it gets both the notes and the app that edits them.
@@ -107,13 +107,13 @@ Click the **Import** button at the bottom of the sidebar and choose files or a w
 also drop them on the window.
 
 - **Notion**: an export zip (Markdown & CSV or HTML), or **From Notion…**, which skips the zip. Paste the secret of
-  a Notion internal integration and offidia reads the pages you shared with it straight from the Notion API:
+  a Notion internal integration and Ophidian reads the pages you shared with it straight from the Notion API:
   sub-pages, databases with their property types, relations and views, linked views, and uploaded images and files.
   Notion's built-in icons become the closest line icon in the same color. The browser talks to Notion directly;
   there is no server in between. If an import is cut off, running it again reuses what was already downloaded.
 - **Obsidian**: the vault folder (**Choose folder…**) or its zip. Wikilinks, callouts, highlights, embedded
   attachments and folder notes come along, and Bases become databases with their views and filters.
-- **Another offidia notebook**: **From offidia…** lists the pages of another `offidia.html` so you can pick
+- **Another Ophidian notebook**: **From Ophidian…** lists the pages of another `offidia.html` so you can pick
   the ones to bring over. Links to pages you leave behind become plain text, and the notebook's page templates
   and custom emoji can come too.
 - **A folder** of notes becomes a page, with its subfolders as sub-pages.
@@ -124,7 +124,7 @@ far. Everything goes into the document at once at the end, and a single undo tak
 
 ![Importing an Obsidian vault folder: notes with wikilinks, a callout and an image, and a Base that becomes a database with two views](docs/media/import.gif)
 
-![Picking two pages from another offidia notebook in the From offidia dialog and importing them with their sub-pages and rows](docs/media/import-offidia.gif)
+![Picking two pages from another Ophidian notebook in the From Ophidian dialog and importing them with their sub-pages and rows](docs/media/import-offidia.gif)
 
 ### Take them out
 
@@ -167,11 +167,11 @@ If both sides changed, it asks which version to keep.
 - **Cloud saving**: choose **Connect to cloud / file / WebDAV…** in the document menu to save to Dropbox or Google Drive
   as you type, straight from the browser. You register your own Dropbox or Google app once and enter its credentials.
 - **WebDAV server saving**: put `offidia.html` on a WebDAV server (for example Apache `mod_dav`, rclone `serve webdav`
-  or WsgiDAV) and open it from there. offidia sends an `OPTIONS` request for the file, and if the server answers with a
+  or WsgiDAV) and open it from there. Ophidian sends an `OPTIONS` request for the file, and if the server answers with a
   `DAV` header, every edit is written back to the same address with `PUT`, guarded by `If-Match` so a save made
-  elsewhere is never overwritten silently. Sign-in is left to the browser's own HTTP authentication; offidia never
+  elsewhere is never overwritten silently. Sign-in is left to the browser's own HTTP authentication; Ophidian never
   sees or stores your password. This works in any browser, including Firefox and Safari.
-- **Connect by WebDAV URL**: use the same document menu to enter the direct HTTPS URL of an existing Offidia HTML file.
+- **Connect by WebDAV URL**: use the same document menu to enter the direct HTTPS URL of an existing Ophidian HTML file.
   For a cross-origin connection, the server must allow CORS requests for `GET`, `HEAD`, and `PUT`, allow
   `Authorization`, `If-Match`, and `Content-Type` request headers, and expose a strong `ETag`.
   The last address without a query string is remembered for the next connection. Optional basic-auth credentials
@@ -202,7 +202,7 @@ To keep separate notebooks, copy the file. Each copy carries its own document.
 When a newer release is out, a **New version 1.5.0** badge appears in the top bar.
 Click it to read the release notes, then press **Update**:
 
-- If the page is connected to its file (Chrome or Edge), offidia downloads the new app, puts your current
+- If the page is connected to its file (Chrome or Edge), Ophidian downloads the new app, puts your current
   document into it, writes the result back into the same file and reopens it. Only the app part changes;
   your notes come along as they are, including edits that were not saved yet.
 - If the page is not connected yet, the browser first asks for write access to the file, the same way
@@ -212,7 +212,7 @@ Click it to read the release notes, then press **Update**:
 - In Firefox and Safari, or when the page was opened from a web address, you get a new `offidia.html`
   with your document inside. Replace your old file with it.
 
-offidia asks GitHub for the latest release a few seconds after it opens, at most once every 12 hours,
+Ophidian asks GitHub for the latest release a few seconds after it opens, at most once every 12 hours,
 and remembers the answer, so the badge also shows offline. You can turn this off in the update dialog
 (document menu › **Check for updates**). If the download fails, get `offidia.html` from the releases
 page and choose it with **From a downloaded file…**.
@@ -275,7 +275,7 @@ offidia.status()           // { mode, connected, file, dirty, conflict, error, �
 offidia.flush()            // write pending changes to the file now
 offidia.exportFiles({ format: 'md', scope: 'all' })   // [{ name, data }] without downloading
 offidia.importFiles(files) // import File objects, like the Import dialog
-offidia.importOffidia(file, { only: ['p-…'] })  // merge picked pages from another offidia document
+offidia.importOffidia(file, { only: ['p-…'] })  // merge picked pages from another Ophidian document
 offidia.importNotion({ token })                  // import from the Notion API
 // also: serialize(), docText(), export(), zip(), isTrashed(), livePages(), trash.*, templates.*, history.*
 ```
@@ -318,6 +318,6 @@ NODE_PATH=~/offidia-pw/node_modules node tools/test.mjs   # run from the reposit
 
 ## Support
 
-If offidia is useful to you, you can buy me a coffee. It helps me keep improving it.
+If Ophidian is useful to you, you can buy me a coffee. It helps me keep improving it.
 
 <a href="https://buymeacoffee.com/cr545l7"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="50"></a>

@@ -39,7 +39,7 @@ withDoc('demo-edited.html', DOC.replace('단순한 것이 오래 간다.', '단�
     let fxKo
     {
       const T = await open('demo.html', 'ko-KR')
-      eq('ko: 시작 문서는 한국어 그대로', await T.ev('[S.doc.title, S.doc.pages[0].title, docText(S.doc) === docText(normalizeDoc(JSON.parse(BOOT_BLOCK)))]'), ['offidia 데모', '시작하기', true])
+      eq('ko: 시작 문서는 한국어 그대로', await T.ev('[S.doc.title, S.doc.pages[0].title, docText(S.doc) === docText(normalizeDoc(JSON.parse(BOOT_BLOCK)))]'), ['Ophidian 데모', '시작하기', true])
       fxKo = JSON.parse(await T.ev(FX))
       ok(fxKo.flat().length > 5 && fxKo.flat().every((v) => v != null), 'ko: 수식 값이 나온다', fxKo)
       ok(!T.errs.length, 'ko: no console errors', T.errs)
@@ -47,7 +47,7 @@ withDoc('demo-edited.html', DOC.replace('단순한 것이 오래 간다.', '단�
     }
     {
       const T = await open('demo.html', 'en-US')
-      eq('en: 데모를 영어로 옮긴다', await T.ev('[S.doc.title, S.doc.pages[0].title, document.title, dirty()]'), ['offidia demo', 'Getting started', 'Getting started — offidia demo', false])
+      eq('en: 데모를 영어로 옮긴다', await T.ev('[S.doc.title, S.doc.pages[0].title, document.title, dirty()]'), ['Ophidian demo', 'Getting started', 'Getting started — Ophidian demo', false])
       const left = await T.ev('(docText(S.doc).match(/.{0,30}[가-힣]+.{0,30}/g) || []).slice(0, 8)')
       ok(!left.length, 'en: 옮긴 문서 전체(제목 · 블록 · DB · 휴지통 · 템플릿 · 기록)에 한글이 없다', left)
       eq('en: 같은 원문도 자리(id)마다 옮긴다', await T.ev(`[pageById('p-dm-tasks').title, pageById('p-dm-tasks').db.props[0].name, blockById('b-dm-k16', pageById('p-dm-kickoff')).html, blockById('b-dm-p06', pageById('p-dm-proj')).html]`),
@@ -78,16 +78,16 @@ withDoc('demo-edited.html', DOC.replace('단순한 것이 오래 간다.', '단�
         await flush()
         const body = extractDocBlock(cur)
         disconnect(false)
-        return { ...before, after: writes, saved: body.includes('"title":"Getting started!"') && body.includes('"title": "offidia demo"'), hangul: /[가-힣]/.test(body) }
+        return { ...before, after: writes, saved: body.includes('"title":"Getting started!"') && body.includes('"title": "Ophidian demo"'), hangul: /[가-힣]/.test(body) }
       })()`)
       eq('en: 파일에 연결해도 다른 문서로 보지 않고, 저장하면 영어 문서가 들어간다', conn,
-        { same: true, adopted: true, writes: 0, title: 'offidia demo', dirty: false, after: 1, saved: true, hangul: false })
+        { same: true, adopted: true, writes: 0, title: 'Ophidian demo', dirty: false, after: 1, saved: true, hangul: false })
       ok(!T.errs.length, 'en: no console errors', T.errs)
       await T.ctx.close()
     }
     {
       const T = await open('demo.html', 'zh-CN')
-      eq('zh: 데모를 중국어(간체)로 옮긴다', await T.ev('[S.doc.title, S.doc.pages[0].title, document.title, dirty()]'), ['offidia 演示', '快速上手', '快速上手 — offidia 演示', false])
+      eq('zh: 데모를 중국어(간체)로 옮긴다', await T.ev('[S.doc.title, S.doc.pages[0].title, document.title, dirty()]'), ['Ophidian 演示', '快速上手', '快速上手 — Ophidian 演示', false])
       const left = await T.ev('(docText(S.doc).match(/.{0,30}[가-힣]+.{0,30}/g) || []).slice(0, 8)')
       ok(!left.length, 'zh: 옮긴 문서 전체에 한글이 없다', left)
       const fxZh = JSON.parse(await T.ev(FX))
@@ -108,7 +108,7 @@ withDoc('demo-edited.html', DOC.replace('단순한 것이 오래 간다.', '단�
     }
     {
       const T = await open('demo.html', 'ja-JP')
-      eq('ja: 데모를 일본어로 옮긴다', await T.ev('[S.doc.title, S.doc.pages[0].title, document.title, dirty()]'), ['offidiaデモ', 'はじめに', 'はじめに — offidiaデモ', false])
+      eq('ja: 데모를 일본어로 옮긴다', await T.ev('[S.doc.title, S.doc.pages[0].title, document.title, dirty()]'), ['Ophidianデモ', 'はじめに', 'はじめに — Ophidianデモ', false])
       const left = await T.ev('(docText(S.doc).match(/.{0,30}[가-힣]+.{0,30}/g) || []).slice(0, 8)')
       ok(!left.length, 'ja: 옮긴 문서 전체에 한글이 없다', left)
       const fxJa = JSON.parse(await T.ev(FX))
@@ -155,7 +155,7 @@ withDoc('demo-edited.html', DOC.replace('단순한 것이 오래 간다.', '단�
     }
     {
       const T = await open('demo.html', 'ko-KR', () => localStorage.setItem('offidia:lang', '"en"'))
-      eq('저장한 언어 설정(영어)을 따른다', await T.ev('[S.doc.title, S.doc.pages[0].title]'), ['offidia demo', 'Getting started'])
+      eq('저장한 언어 설정(영어)을 따른다', await T.ev('[S.doc.title, S.doc.pages[0].title]'), ['Ophidian demo', 'Getting started'])
       // 기억한 파일 핸들로 다시 잇기(부팅 · ✏️ 편집): file:// 의 저장소는 모든 HTML이 함께 쓰므로 같은 이름 · 같은 docId의
       // 다른 폴더 파일(예전에 저장한 한국어 데모)이 기억돼 있을 수 있다 → 그 파일은 잇지 않고, 이 파일일 때만 잇는다
       const resume = await T.ev(`(async () => {
@@ -175,7 +175,7 @@ withDoc('demo-edited.html', DOC.replace('단순한 것이 오래 간다.', '단�
         return out
       })()`)
       eq('기억한 핸들: 다른 파일이면 잇지 않고(화면 그대로), 이 파일이면 잇는다', resume,
-        [[false, '-', 'offidia demo', false], [true, 'edit', 'offidia demo', false]])
+        [[false, '-', 'Ophidian demo', false], [true, 'edit', 'Ophidian demo', false]])
       // 묻지 않고 이어 온 다른 곳의 문서(클라우드 자동 연결 등): 완료 옆에 [버리기] → 연결을 끊고 이 파일의 문서로 돌아간다
       const carried = await T.ev(`(async () => {
         await adopt(window.__fake(window.__other), false); setMode('edit')
@@ -187,13 +187,13 @@ withDoc('demo-edited.html', DOC.replace('단순한 것이 오래 간다.', '단�
         return { before, after: [S.doc.title, S.doc.pages[0].title, !!F.handle, S.carried, ui.discardBtn.hidden, S.mode, dirty(), S.undo.length] }
       })()`)
       eq('이어 온 문서: [버리기]가 보이고, 누르면 연결을 끊고 이 파일의 (영어) 데모로 돌아간다', carried,
-        { before: ['offidia 데모', 'demo.html', false, 'Done'], after: ['offidia demo', 'Getting started', false, null, true, 'view', false, 0] })
+        { before: ['Ophidian 데모', 'demo.html', false, 'Done'], after: ['Ophidian demo', 'Getting started', false, null, true, 'view', false, 0] })
       ok(!T.errs.length, 'carried: no console errors', T.errs)
       await T.ctx.close()
     }
     {
       const T = await open('demo-edited.html', 'en-US')
-      eq('고친 문서는 옮기지 않는다', await T.ev(`[S.doc.title, S.doc.pages[0].title, blockById('b-f8h7dqwz', pageById('p-demo')).html]`), ['offidia 데모', '시작하기', '단순한 것이 오래 간다!'])
+      eq('고친 문서는 옮기지 않는다', await T.ev(`[S.doc.title, S.doc.pages[0].title, blockById('b-f8h7dqwz', pageById('p-demo')).html]`), ['Ophidian 데모', '시작하기', '단순한 것이 오래 간다!'])
       ok(!T.errs.length, 'edited: no console errors', T.errs)
       await T.ctx.close()
     }

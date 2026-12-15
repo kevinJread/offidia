@@ -65,8 +65,8 @@ async function gdToken(params) {
 CLOUD.gdrive = {
   name: 'Google Drive',
   login: 'device',
-  where: tt('Google Drive에서 offidia가 만든 파일'),
-  blurb: tt('offidia가 만든 파일에만 접근합니다. 화면에 나오는 코드를 google.com/device에 넣으면 됩니다.'),
+  where: tt('Google Drive에서 Ophidian이 만든 파일'),
+  blurb: tt('Ophidian이 만든 파일에만 접근합니다. 화면에 나오는 코드를 google.com/device에 넣으면 됩니다.'),
   consoleUrl: 'https://console.cloud.google.com/auth/clients',
   consoleName: tt('Google Cloud 콘솔'),
   fields: [

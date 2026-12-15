@@ -183,7 +183,7 @@ async function openUpdateDialog(err = null) {
 // ---- 받기 ----
 /** 받은 글이 offidia 앱인지 확인하고 그 앱 버전을 돌려준다. want가 있으면 그 버전이어야 한다 */
 function updCheckHtml(html, want) {
-  if (!str(html).slice(0, 4000).includes('<meta name="generator" content="offidia">') || !locateDocBlock(html)) throw updError('InvalidFile', tt('offidia 파일이 아닙니다'))
+  if (!str(html).slice(0, 4000).includes('<meta name="generator" content="offidia">') || !locateDocBlock(html)) throw updError('InvalidFile', tt('Ophidian 파일이 아닙니다'))
   const m = /\nconst APP_VERSION = '([^'\n]+)'/.exec(html)
   const v = m ? m[1] : ''
   if (!verParse(v)) throw updError('InvalidFile', tt('이 파일의 앱 버전을 알 수 없습니다(업데이트 기능이 없던 옛 파일?)'))

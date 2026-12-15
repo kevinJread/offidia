@@ -69,7 +69,7 @@ async function adopt(handle, interactive, trusted = false, own = false) {
   const block = r.body
   if (own && !isOwnBlock(block)) return false
   const say = (title, body) => interactive && modal({ title, body, actions: [{ label: tt('확인'), value: true, primary: true }] })
-  if (block === null) { await say(tt('offidia 문서가 아닙니다'), tt('{name}에는 문서 블록(#{id})이 없습니다. 지금 열려 있는 이 HTML 파일을 선택하세요.', { name: handle.name, id: DOC_BLOCK_ID })); return false }
+  if (block === null) { await say(tt('Ophidian 문서가 아닙니다'), tt('{name}에는 문서 블록(#{id})이 없습니다. 지금 열려 있는 이 HTML 파일을 선택하세요.', { name: handle.name, id: DOC_BLOCK_ID })); return false }
   const disk = block ? parseDocText(block, r.assets) : null
   if (block && !disk) { await say(tt('문서를 읽을 수 없습니다'), tt('{name}의 문서 JSON이 손상되어 있어 연결하지 않았습니다. 파일을 고친 뒤 다시 시도하세요.', { name: handle.name })); return false }
   // how: 무엇을 했는지(알림 글) — same 내용이 같음 · empty 빈 파일에 씀 · mine 화면의 변경을 씀 · sync 파일을 따라감 · load/overwrite 사용자가 고름
@@ -208,7 +208,7 @@ function copyQuiet(text) {
 }
 async function pickAndAdopt(startHandle) {
   const opts = { id: PICKER_ID, multiple: false,
-    types: [{ description: tt('offidia 문서 (HTML)'), accept: { 'text/html': ['.html', '.htm'] } }] }
+    types: [{ description: tt('Ophidian 문서 (HTML)'), accept: { 'text/html': ['.html', '.htm'] } }] }
   if (startHandle) opts.startIn = startHandle
   let handle
   try {
@@ -239,12 +239,12 @@ async function pickedNotDoc(handle) {
  *  가져올 수 있는 파일이면 가져올지 묻는다: { file } 가져오기 · false 취소. 아니면 이 HTML 파일을 고르라고만 알린다 */
 async function notDocPicked(file) {
   if (!IMPORT_KINDS.test(extOf(file.name))) {
-    await modal({ title: tt('offidia 문서가 아닙니다'), body: tt('{name}에는 문서 블록(#{id})이 없습니다. 지금 열려 있는 이 HTML 파일을 선택하세요.', { name: file.name, id: DOC_BLOCK_ID }),
+    await modal({ title: tt('Ophidian 문서가 아닙니다'), body: tt('{name}에는 문서 블록(#{id})이 없습니다. 지금 열려 있는 이 HTML 파일을 선택하세요.', { name: file.name, id: DOC_BLOCK_ID }),
       actions: [{ label: tt('확인'), value: true, primary: true }] })
     return false
   }
-  const v = await modal({ title: tt('offidia 문서가 아닙니다'), body: h('div', { class: 'x-form sc-form' },
-    h('p', { class: 'sc-lead' }, ttParts('{name}은(는) 편집 내용을 저장할 offidia 문서가 아닙니다. 이 파일의 내용은 이 문서에 페이지로 가져올 수 있습니다.', { name: h('b', null, file.name) })),
+  const v = await modal({ title: tt('Ophidian 문서가 아닙니다'), body: h('div', { class: 'x-form sc-form' },
+    h('p', { class: 'sc-lead' }, ttParts('{name}은(는) 편집 내용을 저장할 Ophidian 문서가 아닙니다. 이 파일의 내용은 이 문서에 페이지로 가져올 수 있습니다.', { name: h('b', null, file.name) })),
     h('p', { class: 'x-note' }, tt('실시간으로 저장하려면 지금 열려 있는 이 HTML 파일을 고르세요. 가져오기는 문서 메뉴의 “가져오기…”에서도 할 수 있습니다.'))),
   actions: [{ label: tt('취소'), value: null }, { label: tt('페이지로 가져오기'), value: 'import', primary: true }],
   onOpen: ({ el }) => { const m = $('.modal', el); if (m) m.classList.add('sc-modal') } })
@@ -364,7 +364,7 @@ async function saveAsNewFile() {
   let handle
   try {
     handle = await window.showSaveFilePicker({ id: PICKER_ID, suggestedName: fileSafe(S.doc.title) + '.html',
-      types: [{ description: tt('offidia 문서 (HTML)'), accept: { 'text/html': ['.html', '.htm'] } }] })
+      types: [{ description: tt('Ophidian 문서 (HTML)'), accept: { 'text/html': ['.html', '.htm'] } }] })
   } catch (err) {
     if (err.name !== 'AbortError') toast(tt('파일을 저장할 수 없습니다: {error}', { error: err.message }))
     return false

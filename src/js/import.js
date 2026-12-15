@@ -528,7 +528,7 @@ async function importFiles(files, opt = {}) {
         }
         const u8 = new Uint8Array(await f.arrayBuffer())
         if (ext === 'zip') entries.push(...await zipReadDeep(u8))
-        else if (ext === 'json') { const d = parseDocText(decodeText(u8)); if (d) addDoc(d); else R.skipped.push(tt('{name} — offidia 문서(JSON)가 아닙니다', { name: f.name })) }
+        else if (ext === 'json') { const d = parseDocText(decodeText(u8)); if (d) addDoc(d); else R.skipped.push(tt('{name} — Ophidian 문서(JSON)가 아닙니다', { name: f.name })) }
         else if (ext === 'docx' || ext === 'enex') entries.push(...await officeEntries(f.name, u8, R))
         else entries.push({ name: f.name, mtime: f.lastModified || 0, bytes: async () => u8 })
       } catch (err) { R.skipped.push(`${f.name} — ${err && err.message ? err.message : err}`) }
@@ -624,7 +624,7 @@ function openImportDialog() {
       h('li', null, tt('노션 내보내기 zip (“Markdown 및 CSV” 또는 “HTML”) — 하위 페이지·이미지·데이터베이스까지')),
       h('li', null, tt('노션 API — zip 없이 통합 시크릿으로 바로 (아래 “노션에서…”). 속성 유형·관계형·아이콘·커버까지')),
       h('li', null, tt('옵시디언 볼트 — 볼트 폴더(“폴더 선택…”)나 그 zip. [[위키링크]]·첨부·콜아웃·폴더 노트까지')),
-      h('li', null, tt('offidia 문서 (.html · JSON) — 고르기 창에서 페이지를 골라 이 문서에 합칩니다')),
+      h('li', null, tt('Ophidian 문서 (.html · JSON) — 고르기 창에서 페이지를 골라 이 문서에 합칩니다')),
       h('li', null, tt('CSV — 새 데이터베이스로')),
       h('li', null, tt('Word (.docx) — 제목·목록·표·서식·링크·그림')),
       h('li', null, tt('Evernote 내보내기 (.enex) — 노트마다 페이지 하나, 할 일·그림까지'))),
@@ -641,7 +641,7 @@ function openImportDialog() {
     return true
   }
   modal({ title: tt('가져오기'), body, actions: [{ label: tt('취소') }, { label: tt('노션에서…'), run: () => { void notionImportFlow({ parent: where.value || null }); return true } },
-    { label: tt('offidia에서…'), run: () => { offidiaPickFile({ parent: where.value || null }); return true } }, // 파일을 고른 뒤 페이지를 고른다(import-offidia.js)
+    { label: tt('Ophidian에서…'), run: () => { offidiaPickFile({ parent: where.value || null }); return true } }, // 파일을 고른 뒤 페이지를 고른다(import-offidia.js)
     { label: tt('폴더 선택…'), run: () => pick(true) }, { label: tt('파일 선택…'), primary: true, run: () => pick(false) }] })
 }
 /** 끌어다 놓은 폴더들 → 경로(relPath)를 단 File 목록. 점으로 시작하는 폴더는 열지 않는다(.obsidian이 있었는지만 센다).
