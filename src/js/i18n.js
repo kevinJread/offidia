@@ -21,7 +21,23 @@ const UI_LANG = (() => {
   for (const l of prefs) { const base = l.split('-')[0]; if (UI_LANGS[base]) return base }
   return 'en'
 })()
-const UI_LOCALE = { ko: 'ko-KR', en: 'en-US', zh: 'zh-CN', ja: 'ja-JP' }[UI_LANG]
+// 지역 형식(날짜 · 숫자 표기): 고른 값 → 브라우저 언어 목록에서 화면 언어와 같은 언어의 지역(en-AU 등) → 시스템 로캘 → 기본값.
+// 영어 화면이 늘 en-US(12/15/2026)로 보이던 것을 고친다. 고른 지역은 화면 언어가 같을 때만 쓴다.
+const UI_REGION_KEY = 'offidia:region'
+const UI_REGIONS = { ko: ['ko-KR'], en: ['en-US', 'en-GB', 'en-AU', 'en-NZ', 'en-IE', 'en-CA', 'en-IN', 'en-ZA'], zh: ['zh-CN', 'zh-SG', 'zh-TW', 'zh-HK'], ja: ['ja-JP'] }
+const uiLocaleOk = (l) => { try { return typeof l === 'string' && /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(l) && Intl.DateTimeFormat.supportedLocalesOf([l]).length > 0 } catch { return false } }
+const uiLocaleBase = (l) => String(l || '').split('-')[0].toLowerCase()
+const UI_REGION_AUTO = (() => {
+  const langs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || '']
+  for (const l of langs) if (uiLocaleBase(l) === UI_LANG && String(l).includes('-') && uiLocaleOk(l)) return String(l)
+  try { const sys = Intl.DateTimeFormat().resolvedOptions().locale; if (uiLocaleBase(sys) === UI_LANG && sys.includes('-')) return sys } catch { /* Intl 없음 */ }
+  return { ko: 'ko-KR', en: 'en-US', zh: 'zh-CN', ja: 'ja-JP' }[UI_LANG]
+})()
+const UI_LOCALE = (() => {
+  let saved = null
+  try { saved = JSON.parse(localStorage.getItem(UI_REGION_KEY) || 'null') } catch { /* 저장소를 못 쓰는 환경 */ }
+  return saved && uiLocaleBase(saved) === UI_LANG && uiLocaleOk(saved) ? saved : UI_REGION_AUTO
+})()
 document.documentElement.lang = UI_LANG
 
 let uiPlural = null
@@ -71,9 +87,11 @@ const fmtMonth = (m) => (UI_LANG === 'ko' ? `${m}월` : uiFmt({ month: 'short' }
 /** 2026년 · 2026 · 2026年 */
 const fmtYear = (y) => (UI_LANG === 'ko' ? `${y}년` : UI_LANG === 'zh' || UI_LANG === 'ja' ? `${y}年` : String(y)) // i18n-ignore
 /** 오후 3:00 · 3:00 PM · 下午3:00 · 午後3:00 */
+const UI_H24 = (() => { try { const o = new Intl.DateTimeFormat(UI_LOCALE, { hour: 'numeric' }).resolvedOptions(); return o.hourCycle ? o.hourCycle === 'h23' || o.hourCycle === 'h24' : o.hour12 === false } catch { return false } })()
 const fmtHM = (hh, mm) => (UI_LANG === 'ko' ? `${hh < 12 ? '오전' : '오후'} ${hh % 12 || 12}:${uiPad2(mm)}` // i18n-ignore
   : UI_LANG === 'zh' ? `${hh < 12 ? '上午' : '下午'}${hh % 12 || 12}:${uiPad2(mm)}`
   : UI_LANG === 'ja' ? `${hh < 12 ? '午前' : '午後'}${hh % 12 || 12}:${uiPad2(mm)}`
+    : UI_H24 ? `${uiPad2(hh)}:${uiPad2(mm)}` // 24시간제 지역(en-GB 등)
     : `${hh % 12 || 12}:${uiPad2(mm)} ${hh < 12 ? 'AM' : 'PM'}`)
 /** 요일 이름. i: 0(일)~6(토). form: 'short'(일 · Sun · 周日 · 日) | 'long'(일요일 · Sunday · 星期日 · 日曜日) */
 const UI_DOW = {
@@ -129,8 +147,12 @@ async function setUiLang(lang) {
   if (S.detached && !F.handle && dirty() && !(await modal({ title: tt('저장하지 않은 새 문서'),
     body: tt('언어를 바꾸면 창을 다시 열어 이 HTML 파일의 문서로 돌아갑니다. 저장하지 않은 새 문서는 사라집니다. 먼저 Ctrl+S로 저장하세요.'),
     actions: [{ label: tt('취소'), value: false }, { label: tt('저장하지 않고 바꾸기'), value: true, danger: true }] }))) return
-  try { if (next) localStorage.setItem(UI_LANG_KEY, JSON.stringify(next)); else localStorage.removeItem(UI_LANG_KEY) } catch { /* 저장소를 못 쓰는 환경 */ }
-  await window.offidiaMobile?.rememberSetting(UI_LANG_KEY, next)
+  await uiSettingReload(UI_LANG_KEY, next)
+}
+/** 부팅 때 정하는 화면 설정(언어 · 지역 형식)을 기억하고, 저장을 마친 뒤 다시 연다. next = null 이면 지운다(브라우저 설정 따르기). */
+async function uiSettingReload(key, next) {
+  try { if (next) localStorage.setItem(key, JSON.stringify(next)); else localStorage.removeItem(key) } catch { /* 저장소를 못 쓰는 환경 */ }
+  await window.offidiaMobile?.rememberSetting(key, next)
   try {
     endRun()
     if (F.handle && dirty()) await flush()
@@ -144,4 +166,27 @@ function openUiLangMenu(rect) {
   const item = (code, label) => ({ label: label + ((saved || null) === code ? '  ✓' : ''), action: () => { if ((saved || null) !== code) void setUiLang(code) } })
   openMenu(rect, [{ section: tt('언어') + (UI_LANG === 'en' ? '' : ' · Language') },
     item(null, tt('브라우저 설정 따르기')), ...Object.keys(UI_LANGS).map((c) => item(c, UI_LANGS[c]))], { keyboard: true })
+}
+
+// ---- 지역 형식: ⋯ 메뉴 → 날짜 형식 ----
+const UI_SAMPLE_DAY = new Date(2026, 11, 15, 15, 5)
+/** 이 지역의 날짜 · 시각 보기: 15/12/2026 · 3:05 pm */
+const uiRegionSample = (loc) => { try { return UI_SAMPLE_DAY.toLocaleDateString(loc) + ' · ' + UI_SAMPLE_DAY.toLocaleTimeString(loc, { hour: 'numeric', minute: '2-digit' }) } catch { return '' } }
+const uiRegionName = (loc) => { try { const r = loc.split('-')[1]; return (Intl.DisplayNames && r && new Intl.DisplayNames([UI_LOCALE], { type: 'region' }).of(r)) || loc } catch { return loc } }
+/** 고른 지역 형식(null = 브라우저 설정 따르기). 다른 언어용으로 고른 값은 없는 것으로 친다 */
+const uiRegionSaved = () => { const v = lsGet(UI_REGION_KEY, null); return v && uiLocaleBase(v) === UI_LANG && uiLocaleOk(v) ? v : null }
+async function setUiRegion(loc) {
+  const next = loc && uiLocaleBase(loc) === UI_LANG && uiLocaleOk(loc) ? loc : null
+  if (S.detached && !F.handle && dirty() && !(await modal({ title: tt('저장하지 않은 새 문서'),
+    body: tt('날짜 형식을 바꾸면 창을 다시 열어 이 HTML 파일의 문서로 돌아갑니다. 저장하지 않은 새 문서는 사라집니다. 먼저 Ctrl+S로 저장하세요.'),
+    actions: [{ label: tt('취소'), value: false }, { label: tt('저장하지 않고 바꾸기'), value: true, danger: true }] }))) return
+  await uiSettingReload(UI_REGION_KEY, next)
+}
+function openUiRegionMenu(rect) {
+  const saved = uiRegionSaved()
+  const list = (UI_REGIONS[UI_LANG] || []).filter(uiLocaleOk)
+  if (!list.includes(UI_REGION_AUTO)) list.unshift(UI_REGION_AUTO)
+  const item = (code, label) => ({ label: label + (saved === code ? '  ✓' : ''), hint: uiRegionSample(code || UI_REGION_AUTO), action: () => { if (saved !== code) void setUiRegion(code) } })
+  openMenu(rect, [{ section: tt('날짜 형식') },
+    item(null, tt('브라우저 설정 따르기')), ...list.map((c) => item(c, uiRegionName(c)))], { keyboard: true })
 }
