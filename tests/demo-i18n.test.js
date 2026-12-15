@@ -144,7 +144,11 @@ withDoc('demo-edited.html', DOC.replace('단순한 것이 오래 간다.', '단�
     }
     {
       // 언어를 영어로 골랐다가 “브라우저 설정 따르기”를 고르면 한국어 브라우저에서는 한국어로 돌아온다
-      const T = await open('hosted-old.html', 'ko-KR', () => { if (!sessionStorage.getItem('once')) { sessionStorage.setItem('once', '1'); localStorage.setItem('offidia:lang', '"en"') } })
+      // 영어를 고른 상태는 init script가 아니라 한 번 열고 저장한 뒤 다시 열어서 만든다: file:// 페이지는 다시 열 때 sessionStorage가 이따금 비어서,
+      // sessionStorage로 "한 번만" 막던 init script가 언어를 고른 뒤의 다시 열기에서도 "en"을 또 써 넣어 이 검사가 가끔 실패했다
+      const T = await open('hosted-old.html', 'ko-KR')
+      await T.page.evaluate(() => localStorage.setItem('offidia:lang', '"en"'))
+      await T.page.reload(); await T.page.waitForFunction(() => !!window.offidia)
       eq('hosted: saved English first', await T.ev('[UI_LANG, S.doc.pages[0].title]'), ['en', 'Getting started'])
       await T.ev("openUiLangMenu({ left: 100, top: 100, right: 100, bottom: 100, width: 0, height: 0 })"); await T.page.waitForTimeout(300)
       await Promise.all([T.page.waitForNavigation(), T.page.evaluate(() => { const it = [...document.querySelectorAll('.menu *')].find((e) => e.children.length === 0 && /^Use browser setting/.test(e.textContent.trim())); it.closest('[class*=mi], button, [role=menuitem]').click() })])
