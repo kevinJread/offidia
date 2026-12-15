@@ -130,6 +130,7 @@ function ensureViewDeps(db, v) {
 function createDbPages(parent, viewType = 'table', title = '') {
   const page = newPage(title, parent)
   page.blocks = []
+  delete page.fullWidth // DB 페이지에는 전체 너비가 없다
   const props = [{ id: 'title', name: tt('이름'), type: 'title' }]
   if (viewType === 'board') props.push({ id: uid('c'), name: tt('상태'), type: 'status', options: statusDefault() })
   else if (viewType === 'calendar') props.push({ id: uid('c'), name: tt('날짜'), type: 'date' })

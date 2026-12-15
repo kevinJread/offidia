@@ -1,0 +1,31 @@
+// 새 페이지는 기본으로 전체 너비. 메뉴에서 끌 수 있다.
+const H = require('./lib/harness'), { chromium } = H
+const path = require('path'), fs = require('fs')
+const copy = path.join(H.dir, 'test.html')
+fs.copyFileSync(H.TARGET, copy)
+const ok = H.check
+;(async () => {
+  const browser = await chromium.launch()
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+  const errors = []
+  page.on('pageerror', (e) => errors.push('pageerror: ' + e.message))
+  await page.addInitScript(() => { delete window.showOpenFilePicker })
+  await page.goto('file:///' + copy.replace(/\\/g, '/'))
+  await page.waitForSelector('.page-title')
+  await page.evaluate(() => window.offidia.setMode('edit'))
+  await page.waitForSelector('body.editing')
+  const cur = () => page.evaluate(() => { const id = location.hash.split('/')[1]; return window.offidia.doc().pages.find((p) => p.id === id) })
+  await page.click('.side-new'); await page.click('.side-new-menu .item:has-text("새 페이지")'); await page.waitForTimeout(300)
+  let p = await cur()
+  ok('새 페이지는 전체 너비로 저장', p && p.fullWidth === true, p && p.fullWidth)
+  ok('새 페이지는 전체 너비로 보임', await page.evaluate(() => document.querySelector('.page').classList.contains('full-width')))
+  const w1 = await page.evaluate(() => document.querySelector('.page').offsetWidth)
+  await page.click('.topbar .tb-btn[title="더 보기"]')
+  await page.click('.menu .item:has-text("전체 너비")')
+  p = await cur(); const w0 = await page.evaluate(() => document.querySelector('.page').offsetWidth)
+  ok('메뉴에서 끌 수 있음', !p.fullWidth && w0 < w1, w1 + '→' + w0)
+  await page.keyboard.press('Escape')
+  ok('콘솔 오류 없음', errors.length === 0, errors.join(' / '))
+  await browser.close()
+  process.exit(H.fails() ? 1 : 0)
+})().catch((e) => { console.error('ERR', e); process.exit(2) })
