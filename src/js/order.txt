@@ -124,6 +124,7 @@ app-update.js
 ui-dialog.js
 search.js
 library.js
+tasks.js
 ui-more-menu.js
 zip.js
 export.js

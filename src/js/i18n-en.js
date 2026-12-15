@@ -105,6 +105,7 @@ I18N.en = {
   '신규': 'New',
   '검색': 'Search',
   '라이브러리': 'Library',
+  '할 일 모음::할 일': 'Tasks',
   '휴지통': 'Trash',
   '가져오기': 'Import',
   '버리기': 'Discard',
@@ -2473,6 +2474,16 @@ I18N.en = {
   '즐겨찾기한 페이지가 없습니다': 'No favorites yet',
   '최근에 본 페이지가 없습니다': 'No recently viewed pages',
   '페이지가 없습니다': 'No pages',
+
+  // tasks.js
+  '할 일 모음::할 일 찾기': 'Search tasks',
+  '보기 모드입니다. 할 일을 체크하거나 고치려면 편집을 누르세요.': 'You are in view mode. Press Edit to check off or change tasks.',
+  '페이지에서 보기': 'Show in page',
+  '열린 할 일': 'Open',
+  '완료됨': 'Completed',
+  '할 일 추가': 'Add task',
+  '완료된 할 일이 없습니다': 'No completed tasks',
+  '열린 할 일이 없습니다. 페이지에서 [] 나 /todo 로 할 일을 만들어 보세요.': 'No open tasks. Create one in any page with [] or /todo.',
 
   // ui-more-menu.js
   '*(이미지: {caption})*': '*(Image: {caption})*',

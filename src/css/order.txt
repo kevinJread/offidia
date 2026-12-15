@@ -19,6 +19,7 @@ popups.css
 icon-cover.css
 search.css
 library.css
+tasks.css
 trash-template-history.css
 export-import.css
 import-notion.css

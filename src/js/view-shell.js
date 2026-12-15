@@ -27,6 +27,7 @@ function buildShell() {
         onclick: (e) => openSideNewMenu(e.currentTarget) }, svgIcon('square-pen'))),
     h('button', { class: 'side-btn', onclick: openSearch }, sideIcon('🔍'), tt('검색'), h('span', { style: 'margin-left:auto;font-size:12px;color:var(--faint)' }, shortcutLabel('Ctrl+P'))),
     h('button', { class: 'side-btn side-lib', onclick: () => openLibrary() }, h('span', { class: 'si' }, svgIcon('library')), tt('라이브러리')),
+    h('button', { class: 'side-btn side-tasks', onclick: () => openTasks() }, h('span', { class: 'si' }, svgIcon('list-checks')), tt('할 일', null, '할 일 모음')),
     ui.sideScroll,
     h('div', { class: 'ws' }, ui.wsIcon,
       h('div', { class: 'ws-title', onclick: () => { if (!ui.wsName.isContentEditable) openDocumentMenu(ui.wsName) } }, ui.wsName, svgIcon('chevron-down', 'ws-caret')),
