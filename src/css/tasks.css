@@ -1,0 +1,29 @@
+/* ---- 할 일 모음 (tasks.js): 모든 페이지의 할 일 블록 ---- */
+.modal.xp.tasks{height:min(680px,86vh)}
+.tasks-ro{color:var(--muted)}
+.tasks-list{display:flex;flex-direction:column;gap:10px}
+.tasks-group{display:flex;flex-direction:column}
+.tasks-ghead{display:flex;align-items:center;gap:4px;padding:2px 0 2px;border-bottom:1px solid var(--line);margin-bottom:2px}
+.tasks-page{flex:1;min-width:0;display:flex;align-items:baseline;gap:6px;border:0;background:none;padding:4px 6px;border-radius:6px;font:inherit;color:inherit;cursor:pointer;text-align:left}
+.tasks-page:hover{background:var(--hover)}
+.tasks-page .ic{flex:none;width:20px;text-align:center}
+.tasks-page b{font-weight:600;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tasks-page b mark{background:var(--mark);color:inherit;border-radius:2px}
+.tasks-page small{color:var(--faint);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.task-row{align-items:flex-start;padding:4px 6px}
+.task-cb{flex:none;display:grid;place-items:center;width:22px;height:22px}
+.task-cb input{width:15px;height:15px;margin:0;cursor:pointer;accent-color:var(--accent)}
+.task-cb input:disabled{cursor:default}
+.task-txt{flex:1;min-width:0;font-size:14px;line-height:22px;outline:none;overflow-wrap:anywhere;border-radius:4px}
+.task-txt[contenteditable]{cursor:text}
+.task-txt[contenteditable]:focus{background:var(--hover);box-shadow:0 0 0 2px var(--hover)}
+.task-txt:empty::before{content:attr(data-ph);color:var(--faint);pointer-events:none}
+.task-txt mark{background:var(--mark);color:inherit;border-radius:2px}
+.task-row.done .task-txt{text-decoration:line-through;color:var(--faint)}
+.task-acts{flex:none;display:flex;gap:2px;opacity:0}
+.task-row:hover .task-acts,.task-row:focus-within .task-acts{opacity:1}
+.task-btn{flex:none;display:grid;place-items:center;width:24px;height:22px;border:0;border-radius:5px;background:none;color:var(--faint);cursor:pointer;padding:0}
+.task-btn:hover{background:var(--press);color:var(--fg)}
+.task-btn .icn{width:15px;height:15px}
+.task-del:hover{color:var(--danger)}
+@media (hover:none){.task-acts{opacity:1}}
