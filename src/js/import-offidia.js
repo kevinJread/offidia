@@ -15,7 +15,7 @@ async function offidiaParse(name, src) {
   if (extOf(name) === 'json') body = typeof src === 'string' ? src : decodeText(new Uint8Array(await src.arrayBuffer()))
   else {
     const r = await readDocFile(src)
-    if (r.body === null) throw new Error(tt('offidia 문서가 아닙니다'))
+    if (r.body === null) throw new Error(tt('Ophidian 문서가 아닙니다'))
     if (!r.body) throw new Error(tt('문서 블록이 비었습니다'))
     body = r.body; assets = r.assets
   }
@@ -198,7 +198,7 @@ async function offidiaRun(doc, pick) {
   // live · docs · extra · assetOf: 미리 보기(filesPreviewSource)가 읽는다 — 정리한 문서 하나를 offidia 문서로 보인다
   const o = { parent: target && !target.db ? target.id : null, stop: false, live: null, docs: [], extra: {}, assetOf: new Map() }
   const R = { pages: 0, dbs: 0, rows: 0, templates: 0, emojis: 0, skipped: [], first: null }
-  const run = importStart(tt('offidia 문서에서 가져오는 중'), { onCancel: () => { o.stop = true }, source: () => filesPreviewSource(o) })
+  const run = importStart(tt('Ophidian 문서에서 가져오는 중'), { onCancel: () => { o.stop = true }, source: () => filesPreviewSource(o) })
   try {
     await run.prog.set(tt('고른 페이지를 정리하는 중…'), 0.2)
     const sub = offidiaSubset(doc, pick.ids, pick, R)
@@ -345,7 +345,7 @@ function offidiaPickDialog(doc, fileName, opt) {
     nEmoji ? h('label', { class: 'x-row' }, h('span', null, tt('사용자 이모지 {n}개도 가져오기', { n: nEmoji })), emo) : null,
     h('p', { class: 'x-note' }, tt('고르지 않은 페이지를 가리키던 링크는 글자로 남고, 하위 페이지 줄과 링크된 보기는 빠집니다.')))
   paint()
-  return modal({ title: tt('offidia 문서에서 가져올 페이지'), body, actions: [{ label: tt('취소') }, { label: tt('가져오기'), primary: true, run: () => {
+  return modal({ title: tt('Ophidian 문서에서 가져올 페이지'), body, actions: [{ label: tt('취소') }, { label: tt('가져오기'), primary: true, run: () => {
     const picked = nodes.filter((n) => on.has(n))
     if (!picked.length) return null
     const r = { ids: offidiaIds(picked), parent: where.value || null, templates: !!nTpl && tpl.checked, emojis: !!nEmoji && emo.checked }

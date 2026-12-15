@@ -6,14 +6,14 @@
 // - 'id::원문': 같은 원문을 그 id(블록 · 속성 · 보기 …) 안에서만 다르게 옮긴다.
 // - assets: 글자가 든 그림 · 파일(svg · csv)의 중국어판 data URL. 에셋 원본을 고치면 여기도 다시 만든다.
 DEMO_I18N.zh = {
-  src: '144939:1xqw84fyv4n',
+  src: '144942:1tv6t96h1s9',
   t: {
     // 문서
-    'offidia 데모': 'offidia 演示',
+    'Ophidian 데모': 'Ophidian 演示',
 
     // p-start 시작하기
     '시작하기': '快速上手',
-    'offidia는 <b>HTML 파일 하나</b>가 곧 노트 앱입니다. 문서와 뷰어, 편집기가 모두 이 파일 안에 들어 있어요.': 'offidia 是一个装在<b>单个 HTML 文件</b>里的笔记应用。文档、查看器和编辑器全都在这个文件里。',
+    'Ophidian은 <b>HTML 파일 하나</b>가 곧 노트 앱입니다. 문서와 뷰어, 편집기가 모두 이 파일 안에 들어 있어요.': 'Ophidian 是一个装在<b>单个 HTML 文件</b>里的笔记应用。文档、查看器和编辑器全都在这个文件里。',
     '소스 코드와 최신 버전은 <a href="https://github.com/cr545l/offidia">GitHub (cr545l/offidia)</a>에 있습니다.': '源代码和最新版本在 <a href="https://github.com/cr545l/offidia">GitHub (cr545l/offidia)</a> 上。',
     '오른쪽 위 <b>편집</b> 버튼을 누르고 지금 열려 있는 이 HTML 파일을 선택하면, 이후의 모든 변경이 이 파일에 실시간으로 저장됩니다. (Chrome · Edge)': '点击右上角的<b>编辑</b>按钮，然后选择当前打开的这个 HTML 文件，之后的所有更改都会实时保存到这个文件中。（Chrome · Edge）',
     '편집 모드에서': '在编辑模式下',
@@ -319,7 +319,7 @@ DEMO_I18N.zh = {
     '기록은 페이지마다 최대 50개이고, 오래된 자동 버전은 하루에 하나 · 일주일에 하나로 솎아 냅니다. 기록이 파일을 키우면 버전 기록 창 아래에서 지울 수 있습니다.': '每个页面最多保留50个版本，较旧的自动版本会精简为每天一个 · 每周一个。如果历史记录让文件变大，可以在版本历史窗口底部清除。',
     '<a href="#p/p-look-letter" data-page="p-look-letter">편지지 — 세리프 글꼴</a> 페이지에 직접 저장한 버전 두 개가 있습니다. <code>Ctrl+Alt+H</code> 로 열어 지금 모습과 비교해 보세요.': '<a href="#p/p-look-letter" data-page="p-look-letter">信笺 — 衬线字体</a>页面中有两个手动保存的版本。用 <code>Ctrl+Alt+H</code> 打开，和现在的样子比较一下。',
     '가져오기 · 내보내기': '导入 · 导出',
-    '<b>가져오기</b>(사이드바 아래, ⋯ 메뉴): Markdown, 노션에서 내보낸 zip, HTML, CSV, offidia 문서(JSON)를 페이지로 들여옵니다. 파일을 창에 끌어다 놓아도 됩니다.': '<b>导入</b>（侧边栏底部、⋯ 菜单）：把 Markdown、从 Notion 导出的 zip、HTML、CSV、offidia 文档（JSON）导入为页面。也可以把文件拖放到窗口中。',
+    '<b>가져오기</b>(사이드바 아래, ⋯ 메뉴): Markdown, 노션에서 내보낸 zip, HTML, CSV, Ophidian 문서(JSON)를 페이지로 들여옵니다. 파일을 창에 끌어다 놓아도 됩니다.': '<b>导入</b>（侧边栏底部、⋯ 菜单）：把 Markdown、从 Notion 导出的 zip、HTML、CSV、Ophidian 文档（JSON）导入为页面。也可以把文件拖放到窗口中。',
     '<b>⋯ → 내보내기</b>: 이 페이지 · 하위 페이지 포함 · 전체를 Markdown(데이터베이스는 CSV) · HTML · PDF로 내보냅니다. 여러 파일은 zip 하나로 받습니다.': '<b>⋯ → 导出</b>：将此页面 · 包括子页面 · 全部内容导出为 Markdown（数据库为 CSV） · HTML · PDF。多个文件会打包成一个 zip。',
     '<b>이 페이지를 Markdown으로 복사</b>, <b>사본 다운로드</b>(지금 내용이 담긴 새 HTML 파일)도 ⋯ 메뉴에 있습니다.': '<b>将此页面复制为 Markdown</b>、<b>下载副本</b>（包含当前内容的新 HTML 文件）也在 ⋯ 菜单中。',
     '테마와 인쇄': '主题与打印',

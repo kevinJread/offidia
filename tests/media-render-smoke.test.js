@@ -4,7 +4,7 @@ const H = require('./lib/harness'), { ok } = H
 const fs = require('fs'), path = require('path')
 ;(async () => {
   const DIR = H.tmp('media'); fs.mkdirSync(DIR, { recursive: true })
-  const html = H.copy('media/offidia.html')
+  const html = H.copy('media/ophidian.html')
   const wav = (sec) => { const n = 8000 * sec, b = Buffer.alloc(44 + n); b.write('RIFF', 0); b.writeUInt32LE(36 + n, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(8000, 24); b.writeUInt32LE(8000, 28); b.writeUInt16LE(1, 32); b.writeUInt16LE(8, 34); b.write('data', 36); b.writeUInt32LE(n, 40); b.fill(128, 44); return b }
   fs.writeFileSync(path.join(DIR, 'small.wav'), wav(2))
   fs.writeFileSync(path.join(DIR, 'doc.pdf'), '%PDF-1.1\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n')

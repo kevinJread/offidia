@@ -1,4 +1,4 @@
-// 서버 저장(WebDAV): offidia.html을 WebDAV 서버에 올려 http(s)로 열면 그 자리에 PUT으로 저장한다(sync-dav.js).
+// 서버 저장(WebDAV): ophidian.html을 WebDAV 서버에 올려 http(s)로 열면 그 자리에 PUT으로 저장한다(sync-dav.js).
 // 가짜 서버(http://dav.test/notes.html)를 페이지 요청 가로채기로 돌린다(네트워크를 쓰지 않는다). 실제 서버의 모양을 따른다:
 // OPTIONS의 DAV 머리글 · ETag · Last-Modified · If-Match 조건부 PUT(어긋나면 412).
 // 서버마다 다른 점도 흉내 낸다: 압축이 ETag를 바꾸는 서버("…-gzip" · W/"…"), If-Match를 맞추지 못하는 서버, ETag가 없는 서버,

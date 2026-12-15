@@ -218,7 +218,7 @@ function fakeNotion() {
   ok(pa && pa.docId !== cur.docId && pa.title === 'Alpha 2', 'part: a new document with its own id and title', pa && [pa.docId, pa.title])
   eq('part: Alpha with its subpage and both images', pa && [pa.pages.map((p) => p.title), Object.keys(pa.assets).sort()], [['Alpha', 'Alpha 1'], ['img-gif', 'img-hero']])
   const back = pa && pa.pages.find((p) => p.id === 'p-a1').blocks.find((b) => b.id === 'b-a12').html
-  ok(/href="offidia\.html#p\/[^"]+"/.test(back) && !/data-page/.test(back), 'part: a link to a page left behind points to this file', back)
+  ok(/href="ophidian\.html#p\/[^"]+"/.test(back) && !/data-page/.test(back), 'part: a link to a page left behind points to this file', back)
   eq('part: the database with its rows and their files', pf && [pf.pages.map((p) => p.title), !!pf.pages[0].db, Object.keys(pf.assets).sort()], [['Files DB', 'Row 1', 'Row 2', 'Row 3'], true, ['file-r1', 'file-r2', 'file-r3']])
   const stubA = cur.pages.find((p) => p.id === 'p-a'), stubD = cur.pages.find((p) => p.id === 'p-db')
   ok(stubA && stubA.blocks.length === 1 && stubA.blocks[0].type === 'callout' && stubA.blocks[0].html.includes('href="Alpha%202.html#p/p-a"'), 'this doc: Alpha is a notice page (same id) linking to its file', stubA)
@@ -310,7 +310,7 @@ function fakeNotion() {
   ok(parts.every((d) => d.pages.some((p) => p.title === 'Shots' && p.db && p.db.props.some((x) => x.type === 'files')) && d.pages.some((p) => p.title === 'Book' && !p.db)), 'notion parts: each has the database (with its properties) and Book as placeholders', parts.map((d) => d.pages.map((p) => p.title)))
   ok(parts.every((d) => d.pages.filter((p) => /^Shot /.test(p.title)).every((r) => { const f = r.props && Object.values(r.props).find((v) => Array.isArray(v) && v[0] && v[0].src); return f && d.assets[f[0].src.slice(6)] })), 'notion parts: the rows keep their attached files')
   const bookStub = parts[0].pages.find((p) => p.title === 'Book')
-  ok(bookStub.blocks.some((b) => b.type === 'callout' && /href="offidia\.html#p\//.test(b.html)), 'notion parts: the Book placeholder links back to this file', bookStub.blocks)
+  ok(bookStub.blocks.some((b) => b.type === 'callout' && /href="ophidian\.html#p\//.test(b.html)), 'notion parts: the Book placeholder links back to this file', bookStub.blocks)
   const idb = () => pg.evaluate(() => new Promise((resolve) => {
     const r = indexedDB.open('offidia-notion')
     r.onsuccess = () => {

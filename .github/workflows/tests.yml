@@ -32,14 +32,14 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/pw" --no-save --no-audit --no-fund playwright-core@1.66.0
           "$RUNNER_TEMP/pw/node_modules/.bin/playwright-core" install --with-deps chromium-headless-shell
-      - name: Build offidia.html with the starter document
+      - name: Build ophidian.html with the starter document
         run: |
           mkdir -p "$RUNNER_TEMP/build"
-          node tools/build.mjs --reset-doc --out "$RUNNER_TEMP/build/offidia.html"
+          node tools/build.mjs --reset-doc --out "$RUNNER_TEMP/build/ophidian.html"
       - name: Run the guard tests
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
-          OFFIDIA_HTML: ${{ runner.temp }}/build/offidia.html
+          OFFIDIA_HTML: ${{ runner.temp }}/build/ophidian.html
         run: node tools/test.mjs --no-check --jobs 2 connect-pick-import sync-connect import-drop-real cloud-sync dav-sync i18n demo-i18n
       - name: Upload test logs
         if: failure()

@@ -157,7 +157,7 @@ function starterDoc(docId = uuid()) {
     format: FORMAT, version: 1, docId, title: tt('내 노트'), home, modified: nowIso(),
     pages: [
       { id: home, title: tt('시작하기'), icon: '👋', parent: null, created: nowIso(), blocks: [
-        B('p', tt('offidia는 <b>HTML 파일 하나</b>가 곧 노트 앱입니다. 문서와 뷰어, 편집기가 모두 이 파일 안에 들어 있어요.')),
+        B('p', tt('Ophidian은 <b>HTML 파일 하나</b>가 곧 노트 앱입니다. 문서와 뷰어, 편집기가 모두 이 파일 안에 들어 있어요.')),
         B('callout', tt('오른쪽 위 <b>편집</b> 버튼을 누르고 지금 열려 있는 이 HTML 파일을 선택하면, 이후의 모든 변경이 이 파일에 실시간으로 저장됩니다. (Chrome · Edge)'), { icon: '✏️' }),
         B('h2', tt('편집 모드에서')),
         B('bullet', tt('<code>/</code> 를 입력하면 블록 메뉴가 열립니다.')),

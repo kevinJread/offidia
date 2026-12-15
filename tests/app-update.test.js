@@ -3,18 +3,18 @@
 const H = require('./lib/harness'), { ok, eq } = H
 const fs = require('fs')
 
-const API = 'https://api.github.com/repos/cr545l/offidia/releases/latest'
-const RAW = /^https:\/\/raw\.githubusercontent\.com\/cr545l\/offidia\/([^/]+)\/offidia\.html$/
+const API = 'https://api.github.com/repos/kevinJread/offidia/releases/latest'
+const RAW = /^https:\/\/raw\.githubusercontent\.com\/kevinJread\/offidia\/([^/]+)\/ophidian\.html$/
 const CORS = { 'access-control-allow-origin': '*' }
 const START = H.targetHtml()
 const CUR = (/\nconst APP_VERSION = '([^']+)'/.exec(START) || [])[1]
 const withVersion = (v) => START.replace(`\nconst APP_VERSION = '${CUR}'`, `\nconst APP_VERSION = '${v}'`)
-const release = (tag, body = '- 새 기능\n- 버그 수정') => ({ tag_name: tag, name: 'offidia ' + tag, body, html_url: 'https://github.com/cr545l/offidia/releases/tag/' + tag, published_at: '2026-12-12T03:00:00Z' })
+const release = (tag, body = '- 새 기능\n- 버그 수정') => ({ tag_name: tag, name: 'offidia ' + tag, body, html_url: 'https://github.com/kevinJread/offidia/releases/tag/' + tag, published_at: '2026-12-12T03:00:00Z' })
 const docBlock = (html) => { const a = html.indexOf('id="offidia-doc">'); return html.slice(html.indexOf('>', a) + 1, html.indexOf('</script>', a)).trim() }
 
 /** 브라우저 하나 + GitHub 흉내. srv.release(…) · srv.raw[tag] 로 응답을 바꾸고, srv.hits 로 요청 수를 본다 */
 async function setup({ kind = 'full', auto = true, picker = false } = {}) {
-  const file = H.copy('offidia.html', kind)
+  const file = H.copy('ophidian.html', kind)
   const browser = await H.chromium.launch()
   const ctx = await browser.newContext({ viewport: { width: 1300, height: 900 }, acceptDownloads: true })
   if (!picker) await ctx.addInitScript(H.noPicker)
@@ -94,7 +94,7 @@ const openMore = async (page) => { await page.click('.ws-name'); await page.wait
     ok(await page.locator('.modal .upd-auto input').isChecked(), '자동 확인 켜짐이 보인다')
     const [dl] = await Promise.all([page.waitForEvent('download'), page.click('.modal .acts button.primary:has-text("새 버전 내려받기")')])
     const out = fs.readFileSync(await dl.path(), 'utf8')
-    eq('내려받은 파일 이름 = 이 파일 이름', dl.suggestedFilename(), 'offidia.html')
+    eq('내려받은 파일 이름 = 이 파일 이름', dl.suggestedFilename(), 'ophidian.html')
     ok(out.includes("\nconst APP_VERSION = '9.9.9'"), '내려받은 파일은 새 앱')
     eq('내려받은 파일의 문서 = 지금 문서', docBlock(out), await page.evaluate(() => window.offidia.docText()))
     ok(out.includes('<title>업데이트 시험 노트</title>'), '<title>도 지금 문서 제목')
@@ -104,12 +104,12 @@ const openMore = async (page) => { await page.click('.ws-name'); await page.wait
 
     // 받은 파일로: offidia가 아닌 파일 → 알림, 새 버전 파일 → 확인 → 내려받기
     const junk = H.tmp('junk.html'); fs.writeFileSync(junk, '<!DOCTYPE html><title>x</title>')
-    const newer = H.tmp('new', 'offidia.html'); fs.mkdirSync(require('path').dirname(newer), { recursive: true }); fs.writeFileSync(newer, withVersion('9.9.9'))
+    const newer = H.tmp('new', 'ophidian.html'); fs.mkdirSync(require('path').dirname(newer), { recursive: true }); fs.writeFileSync(newer, withVersion('9.9.9'))
     await page.click('.topbar .upd-badge'); await page.waitForSelector('.modal')
     let [fc] = await Promise.all([page.waitForEvent('filechooser'), page.click('.modal .acts button:has-text("받은 파일로")')])
     await fc.setFiles(junk)
-    await page.waitForFunction(() => /offidia 파일이 아닙니다/.test((document.querySelector('.toast') || {}).textContent || ''))
-    ok(true, '받은 파일이 offidia가 아니면 알린다')
+    await page.waitForFunction(() => /Ophidian 파일이 아닙니다/.test((document.querySelector('.toast') || {}).textContent || ''))
+    ok(true, '받은 파일이 Ophidian이 아니면 알린다')
     await page.click('.topbar .upd-badge'); await page.waitForSelector('.modal')
     ;[fc] = await Promise.all([page.waitForEvent('filechooser'), page.click('.modal .acts button:has-text("받은 파일로")')])
     await fc.setFiles(newer)
@@ -153,7 +153,7 @@ const openMore = async (page) => { await page.click('.ws-name'); await page.wait
     eq('손으로 한 확인 수', srv.hits.api, 3)
     await page.keyboard.press('Escape')
 
-    // 받은 파일의 버전이 릴리즈와 다르거나, 태그에 offidia.html이 없으면 쓰지 않고 알린다
+    // 받은 파일의 버전이 릴리즈와 다르거나, 태그에 ophidian.html이 없으면 쓰지 않고 알린다
     srv.rel = { status: 200, json: release('v9.9.9') }
     srv.raw['v9.9.9'] = withVersion('9.9.8')
     await openMore(page); await page.click('.menu .item:has-text("업데이트 확인")')
@@ -165,7 +165,7 @@ const openMore = async (page) => { await page.click('.ws-name'); await page.wait
     delete srv.raw['v9.9.9']
     await page.click('.topbar .upd-badge'); await page.waitForSelector('.modal'); await page.click('.modal .acts button.primary')
     await page.waitForSelector('.modal h2:text-is("업데이트하지 못했습니다")')
-    ok((await modalText(page)).includes('offidia.html이 없습니다'), '태그에 파일이 없으면(404) 알린다')
+    ok((await modalText(page)).includes('ophidian.html이 없습니다'), '태그에 파일이 없으면(404) 알린다')
     await page.click('.modal .acts button:has-text("닫기")')
     const errs = T.errs.filter((e) => !/Failed to load resource: the server responded with a status of 40[34]/.test(e)) // 일부러 돌려준 404 · 403을 브라우저가 적은 줄
     ok(!errs.length, '콘솔 오류 없음', errs)

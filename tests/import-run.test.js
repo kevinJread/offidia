@@ -68,7 +68,7 @@ const OTHER = { format: 'offidia/notes', version: 1, docId: 'other-doc-1', title
   await page.waitForSelector('.modal.ipv')
   await page.waitForFunction(() => /Merged Home/.test((document.querySelector('.ipv-tree') || {}).textContent || ''))
   ok(await page.evaluate(() => /Merged Kid/.test(document.querySelector('.ipv-tree').textContent) && window.__ev('EXTRA_ASSETS') && !!window.__ev('EXTRA_ASSETS')['img-o1']),
-    'preview: offidia document pages are listed and their images are available')
+    'preview: Ophidian document pages are listed and their images are available')
   await page.click(item('Merged Home'))
   await page.waitForFunction(() => /kid body|Merged Kid/.test(document.querySelector('.ipv-view').textContent) && !!document.querySelector('.ipv-view .blk[data-type="image"] img'))
   await page.click('.ipv-view .ipv-link:has-text("Merged Kid")')

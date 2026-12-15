@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Offidia</string>
-    <string name="title_activity_main">Offidia</string>
+    <string name="app_name">Ophidian</string>
+    <string name="title_activity_main">Ophidian</string>
     <string name="package_name">tc.wo.limdh.offidia</string>
     <string name="custom_url_scheme">tc.wo.limdh.offidia</string>
 </resources>

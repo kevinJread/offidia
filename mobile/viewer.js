@@ -174,7 +174,7 @@ window.offidiaMobile = (() => {
 
   async function connect(localId) {
     const { h, modal, tt, toast } = renderer
-    const url = h('input', { type: 'url', placeholder: 'https://server/offidia.html' })
+    const url = h('input', { type: 'url', placeholder: 'https://server/ophidian.html' })
     const username = h('input', { type: 'text', autocomplete: 'username' })
     const password = h('input', { type: 'password', autocomplete: 'current-password' })
     const body = h('div', { class: 'x-form cl-form' },

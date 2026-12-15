@@ -50,7 +50,7 @@ function cloudDialog(preset, keyErr = null) {
     h('p', { class: 'x-note' }, tt('편집 내용이 클라우드의 HTML 파일에 바로 저장되고, 다른 기기에서 열어 둔 화면에도 몇 초 안에 반영됩니다. 서버나 동기화 프로그램은 쓰지 않습니다.')),
     h('label', { class: 'x-row' }, h('span', null, tt('저장할 곳')), sel),
     panes.map((p) => p.el),
-    h('p', { class: 'x-note' }, tt('로그인 정보와 앱 키는 이 브라우저에만 저장되고 HTML 파일 · 내보내기에는 들어가지 않습니다. 로컬 파일로 열면 같은 브라우저로 연 다른 HTML 파일도 이 저장소를 함께 쓰므로, 권한은 offidia 파일로만 좁혀 받습니다.')))
+    h('p', { class: 'x-note' }, tt('로그인 정보와 앱 키는 이 브라우저에만 저장되고 HTML 파일 · 내보내기에는 들어가지 않습니다. 로컬 파일로 열면 같은 브라우저로 연 다른 HTML 파일도 이 저장소를 함께 쓰므로, 권한은 Ophidian 파일로만 좁혀 받습니다.')))
   body.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' || e.isComposing || !e.target.classList.contains('cl-key')) return
     e.preventDefault()
@@ -153,7 +153,7 @@ async function cloudDeviceLogin(id, app) {
   const body = h('div', { class: 'x-form cl-login' },
     h('ol', { class: 'cl-steps' },
       h('li', null, h('a', { class: 'cl-open', href: st.url, target: '_blank', rel: 'noopener noreferrer' }, tt('{name} 열기', { name: st.url.replace(/^https?:\/\/(www\.)?/, '') }) + ' ', svgIcon('arrow-up-right'))),
-      h('li', null, tt('아래 코드를 넣고, offidia가 만든 Drive 파일을 보고 고치도록 허용하세요.'),
+      h('li', null, tt('아래 코드를 넣고, Ophidian이 만든 Drive 파일을 보고 고치도록 허용하세요.'),
         h('div', { class: 'cl-codebox' }, h('span', { class: 'cl-usercode' }, st.code),
           h('button', { type: 'button', class: 'cl-copy', onclick: () => copyText(st.code, tt('코드를 복사했습니다')) }, svgIcon('copy'), tt('복사'))))),
     wait)

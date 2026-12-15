@@ -1,13 +1,13 @@
 #!/usr/bin/env node
-// offidia.html → src/ (분할기). 단일 파일로 들어온 변경(머지 결과 등)을 src 구조로 다시 펼칠 때 쓴다.
+// ophidian.html → src/ (분할기). 단일 파일로 들어온 변경(머지 결과 등)을 src 구조로 다시 펼칠 때 쓴다.
 //
-//   node tools/split.mjs [offidia.html] [--out src] [--strict]
+//   node tools/split.mjs [ophidian.html] [--out src] [--strict]
 //
 // - 어디서 자를지는 tools/split-map.mjs 의 앵커(구역 주석의 앞 글자)로 정한다. 줄 번호는 쓰지 않는다.
 // - 앵커를 못 찾으면 경고하고, 그 자리의 코드는 바로 앞 파일에 붙는다(어디에도 안 들어가는 코드는 없다).
 // - 내용은 한 글자도 고치지 않는다. 쓰고 나서 다시 이어 붙여 입력과 바이트가 같은지 확인한다(다르면 실패).
 // - src/css, src/js 의 기존 조각과 order.txt, src/index.html, src/doc.json 을 덮어쓴다.
-//   src 쪽에서 고친 것이 아직 offidia.html 에 빌드되지 않았다면 사라지니, 먼저 node tools/build.mjs --check 로 확인한다.
+//   src 쪽에서 고친 것이 아직 ophidian.html 에 빌드되지 않았다면 사라지니, 먼저 node tools/build.mjs --check 로 확인한다.
 // - 입력 파일에 사용자 문서가 들어 있으면 그것이 src/doc.json(시작 문서)이 된다. 배포본으로만 돌린다.
 // - --strict: 경고가 하나라도 있으면 0이 아닌 코드로 끝낸다.
 import fs from 'node:fs'
@@ -18,7 +18,7 @@ import * as map from './split-map.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const args = process.argv.slice(2)
-const opt = { input: path.join(root, 'offidia.html'), out: path.join(root, 'src'), strict: false }
+const opt = { input: path.join(root, 'ophidian.html'), out: path.join(root, 'src'), strict: false }
 for (let i = 0; i < args.length; i++) {
   if (args[i] === '--out') opt.out = path.resolve(args[++i])
   else if (args[i] === '--strict') opt.strict = true

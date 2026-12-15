@@ -6,7 +6,7 @@
 //   --jobs <수>      동시에 돌릴 테스트 수(기본: CPU 수의 절반, 2~6)
 //   --timeout <초>   테스트 하나의 제한 시간(기본 300)
 //   --list           대상 테스트 이름만 보인다          --verbose   통과한 단언 줄도 보인다
-//   --no-check       빌드 검사를 건너뛴다(src를 고치는 중에 지금 offidia.html 로 돌릴 때)
+//   --no-check       빌드 검사를 건너뛴다(src를 고치는 중에 지금 ophidian.html 로 돌릴 때)
 //
 // 준비: playwright-core 는 저장소에 넣지 않는다. 저장소 밖 아무 폴더에나 설치하고 위치를 알려 준다.
 //   mkdir ~/offidia-pw && cd ~/offidia-pw && npm init -y && npm i playwright-core
@@ -16,11 +16,11 @@
 //   브라우저를 직접 고르려면 OFFIDIA_CHROMIUM=<chrome 또는 chrome-headless-shell 실행 파일>
 //
 // 동작
-// - 대상은 저장소 루트의 offidia.html(OFFIDIA_HTML 로 바꿀 수 있다). 테스트는 그것을 OS 임시 폴더에 복사해 열므로 원본은 바뀌지 않는다.
+// - 대상은 저장소 루트의 ophidian.html(OFFIDIA_HTML 로 바꿀 수 있다). 테스트는 그것을 OS 임시 폴더에 복사해 열므로 원본은 바뀌지 않는다.
 // - 테스트 하나 = node 프로세스 하나. 단언은 "ok   이름" / "FAIL 이름" 줄이고, 여기서 그 줄을 센다.
 //   실패 = FAIL 줄이 있음, 종료 코드가 0이 아님, 제한 시간 초과, 단언이 하나도 없음.
 // - 전체 출력은 OS 임시 폴더의 offidia-test-logs/<이름>.log 에 남는다. 하나만 직접 돌리려면 node tests/<이름>.test.js
-// - 종료 코드: 0 전부 통과, 1 실패 있음, 2 사용법 오류, 3 준비 안 됨(playwright-core · Chromium · offidia.html)
+// - 종료 코드: 0 전부 통과, 1 실패 있음, 2 사용법 오류, 3 준비 안 됨(playwright-core · Chromium · ophidian.html)
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'

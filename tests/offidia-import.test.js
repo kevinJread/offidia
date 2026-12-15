@@ -58,11 +58,11 @@ const html = (d) => `<!DOCTYPE html>\n<html><head><meta charset="utf-8"><title>$
   // ---- 대화상자 → 파일 고르기 → 고르기 화면 ----
   await ev('openImportDialog()')
   await title('가져오기')
-  ok(await page.isVisible('.modal .acts button:has-text("offidia에서…")'), 'dialog: has the “offidia에서…” button')
-  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('.modal .acts button:has-text("offidia에서…")')])
+  ok(await page.isVisible('.modal .acts button:has-text("Ophidian에서…")'), 'dialog: has the “Ophidian에서…” button')
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('.modal .acts button:has-text("Ophidian에서…")')])
   ok(/\.html/.test(await chooser.element().getAttribute('accept')) && !(await chooser.isMultiple()), 'file: one offidia .html (or .json)')
   await chooser.setFiles({ name: 'other.html', mimeType: 'text/html', buffer: Buffer.from(html(OTHER)) })
-  await title('offidia 문서에서 가져올 페이지')
+  await title('Ophidian 문서에서 가져올 페이지')
   eq('picker: page tree without database rows (small trees start open)', await visible(), ['Alpha', 'Bee', 'Ex', 'Tasks', 'Sources', 'Zed'])
   ok(await page.evaluate(() => /other\.html · “Other Notes”의 페이지 6개/.test(document.querySelector('.oi-modal .x-note').textContent)), 'picker: names the file and document')
   eq('picker: kinds — rows of a database, subpages of a page', [await page.textContent(row('Tasks') + ' .ni-kind'), await page.textContent(row('Alpha') + ' .ni-kind')], ['행 2개', '하위 3개'])
@@ -155,7 +155,7 @@ const html = (d) => `<!DOCTYPE html>\n<html><head><meta charset="utf-8"><title>$
     dt.items.add(new File(['# Side note\n\nhello'], 'side.md', { type: 'text/markdown' }))
     document.querySelector('.page').dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }))
   }, html(OTHER))
-  await title('offidia 문서에서 가져올 페이지')
+  await title('Ophidian 문서에서 가져올 페이지')
   ok(/dropped\.html/.test(await page.textContent('.oi-modal .x-note')) && (await doc()).pages.length === nD, 'drop: an offidia file opens the picker instead of merging everything')
   await page.click('.oi-modal .ni-all input') // 모두 끄기
   await page.click(row('Zed') + ' input')
@@ -174,7 +174,7 @@ const html = (d) => `<!DOCTYPE html>\n<html><head><meta charset="utf-8"><title>$
   await title('가져오기')
   const [ch2] = await Promise.all([page.waitForEvent('filechooser'), page.click('.modal .acts button:has-text("파일 선택…")')])
   await ch2.setFiles({ name: 'picked.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(OTHER)) })
-  await title('offidia 문서에서 가져올 페이지')
+  await title('Ophidian 문서에서 가져올 페이지')
   ok(/picked\.json/.test(await page.textContent('.oi-modal .x-note')), 'file select: an offidia JSON opens the picker too')
   await page.click('.modal .acts button:has-text("취소")')
   await page.waitForTimeout(200)
@@ -187,11 +187,11 @@ const html = (d) => `<!DOCTYPE html>\n<html><head><meta charset="utf-8"><title>$
 
   // ---- offidia 문서가 아닌 파일 · 같은 문서 ----
   await page.evaluate(() => window.__ev('offidiaImportFile(new File(["<html><body>hi</body></html>"], "plain.html"))'))
-  await page.waitForFunction(() => /plain\.html을 열지 못했습니다: offidia 문서가 아닙니다/.test((document.querySelector('.toast') || {}).textContent || ''))
+  await page.waitForFunction(() => /plain\.html을 열지 못했습니다: Ophidian 문서가 아닙니다/.test((document.querySelector('.toast') || {}).textContent || ''))
   ok(!(await page.$('.modal-back')), 'not offidia: a toast, no dialog')
   const nS = (await doc()).pages.length
   await page.evaluate(() => { window.__p = window.__ev('offidiaImportFile(new File([window.offidia.serialize()], "same.html"))') })
-  await title('offidia 문서에서 가져올 페이지')
+  await title('Ophidian 문서에서 가져올 페이지')
   ok(await page.isVisible('.oi-same'), 'same document: says the picked pages will be duplicated')
   await page.click('.modal .acts button:has-text("취소")')
   eq('same document: cancel changes nothing', [(await page.evaluate(() => window.__p)), (await doc()).pages.length], [null, nS])

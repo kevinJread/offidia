@@ -1,7 +1,7 @@
 // ===================================================================
 // 서버 저장: 이 페이지를 내준 WebDAV 서버에, 이 파일 그 자리로 실시간 저장한다
 // ===================================================================
-// offidia.html을 WebDAV 서버(Apache · nginx의 dav 모듈, Caddy, rclone serve webdav, dufs …)에 올려 두고 http(s)로 열면,
+// ophidian.html을 WebDAV 서버(Apache · nginx의 dav 모듈, Caddy, rclone serve webdav, dufs …)에 올려 두고 http(s)로 열면,
 // 편집 내용을 그 주소에 PUT으로 다시 쓴다. TiddlyWiki의 PUT saver와 같은 방식이다.
 // · 알아보기: 페이지 주소에 OPTIONS를 보내 DAV 머리글이 오면 쓸 수 있는 서버로 본다(davDetect).
 //   부팅 때는 인증 정보를 싣지 않고 묻는다. 그래야 브라우저 로그인 창이 뜨지 않는다. 401이 오면:
@@ -162,7 +162,7 @@ function davHandle(target, initial) {
 const davAddressKey = () => 'offidia:dav-address:' + (cloudHome || S.doc.docId)
 
 async function davConnectAddress() {
-  const address = h('input', { type: 'url', value: lsGet(davAddressKey(), ''), placeholder: 'https://server.example/offidia.html' })
+  const address = h('input', { type: 'url', value: lsGet(davAddressKey(), ''), placeholder: 'https://server.example/ophidian.html' })
   const user = h('input', { autocomplete: 'username' })
   const password = h('input', { type: 'password', autocomplete: 'current-password' })
   const row = (label, input) => h('label', { class: 'cl-field' }, h('span', null, label), input)
@@ -188,7 +188,7 @@ async function davConnectAddress() {
     const initial = await davRead(target, 'blob')
     if (!initial.rev.startsWith('"')) throw new Error(tt('문서를 읽었지만 안전하게 저장하려면 서버가 강한 ETag를 제공하고 CORS에서 노출해야 합니다.'))
     const parsed = await readDocFile(initial.text, { assets: false })
-    if (!parseDocText(parsed.body || '')) throw new Error(tt('주소에 올바른 Offidia HTML 문서가 없습니다.'))
+    if (!parseDocText(parsed.body || '')) throw new Error(tt('주소에 올바른 Ophidian HTML 문서가 없습니다.'))
     if (F.handle && dirty()) {
       await flush()
       if (dirty()) throw new Error(tt('현재 문서의 변경을 먼저 저장하세요.'))
@@ -238,7 +238,7 @@ async function davConnectFlow(why = 'connect') {
     connectCloudNote(),
     h('p', { class: 'sc-lead', html: tt('이 페이지를 내준 서버(<b>{host}</b>)가 WebDAV로 파일 쓰기를 받습니다. 연결하면 편집 내용이 서버의 <b>{name}</b>에 바로 저장되고, 다른 곳에서 이 파일을 고치면 몇 초 안에 화면에 반영됩니다.',
       { host: escapeHtml(location.host), name: escapeHtml(FILE_NAME) }) }),
-    h('p', { class: 'x-note' }, tt('서버가 로그인을 요구하면 브라우저가 아이디와 비밀번호를 묻습니다. offidia는 로그인 정보를 받거나 저장하지 않습니다.')),
+    h('p', { class: 'x-note' }, tt('서버가 로그인을 요구하면 브라우저가 아이디와 비밀번호를 묻습니다. Ophidian은 로그인 정보를 받거나 저장하지 않습니다.')),
     alt && h('p', { class: 'x-note' }, alt.note),
     connectImportNote()), // 다른 파일을 열려는 사람은 가져오기로(sync-connect.js connectFlow와 같다)
   // 이어 둔 클라우드 파일이 있으면 그 파일에 다시 잇는 것이 기본(sync-connect.js connectFlow와 같다)

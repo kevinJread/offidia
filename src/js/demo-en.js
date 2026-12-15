@@ -6,14 +6,14 @@
 // - 'id::원문': 같은 원문을 그 id(블록 · 속성 · 보기 …) 안에서만 다르게 옮긴다.
 // - assets: 글자가 든 그림 · 파일(svg · csv)의 영어판 data URL. 에셋 원본을 고치면 여기도 다시 만든다.
 DEMO_I18N.en = {
-  src: '144939:1xqw84fyv4n',
+  src: '144942:1tv6t96h1s9',
   t: {
     // 문서
-    'offidia 데모': 'offidia demo',
+    'Ophidian 데모': 'Ophidian demo',
 
     // p-start 시작하기
     '시작하기': 'Getting started',
-    'offidia는 <b>HTML 파일 하나</b>가 곧 노트 앱입니다. 문서와 뷰어, 편집기가 모두 이 파일 안에 들어 있어요.': 'offidia is a note app in <b>a single HTML file</b>. Your document, the viewer, and the editor all live inside this file.',
+    'Ophidian은 <b>HTML 파일 하나</b>가 곧 노트 앱입니다. 문서와 뷰어, 편집기가 모두 이 파일 안에 들어 있어요.': 'Ophidian is a note app in <b>a single HTML file</b>. Your document, the viewer, and the editor all live inside this file.',
     '소스 코드와 최신 버전은 <a href="https://github.com/cr545l/offidia">GitHub (cr545l/offidia)</a>에 있습니다.': 'The source code and the latest version are on <a href="https://github.com/cr545l/offidia">GitHub (cr545l/offidia)</a>.',
     '오른쪽 위 <b>편집</b> 버튼을 누르고 지금 열려 있는 이 HTML 파일을 선택하면, 이후의 모든 변경이 이 파일에 실시간으로 저장됩니다. (Chrome · Edge)': 'Click <b>Edit</b> in the top right and choose this HTML file you have open. From then on, every change is saved to this file in real time. (Chrome · Edge)',
     '편집 모드에서': 'In edit mode',
@@ -324,7 +324,7 @@ DEMO_I18N.en = {
     '기록은 페이지마다 최대 50개이고, 오래된 자동 버전은 하루에 하나 · 일주일에 하나로 솎아 냅니다. 기록이 파일을 키우면 버전 기록 창 아래에서 지울 수 있습니다.': 'Each page keeps up to 50 versions, and older automatic versions are thinned out to one a day · one a week. If history makes the file large, you can clear it at the bottom of the version history window.',
     '<a href="#p/p-look-letter" data-page="p-look-letter">편지지 — 세리프 글꼴</a> 페이지에 직접 저장한 버전 두 개가 있습니다. <code>Ctrl+Alt+H</code> 로 열어 지금 모습과 비교해 보세요.': 'The <a href="#p/p-look-letter" data-page="p-look-letter">Letter — serif font</a> page has two versions saved by hand. Open them with <code>Ctrl+Alt+H</code> and compare them with how it looks now.',
     '가져오기 · 내보내기': 'Import · export',
-    '<b>가져오기</b>(사이드바 아래, ⋯ 메뉴): Markdown, 노션에서 내보낸 zip, HTML, CSV, offidia 문서(JSON)를 페이지로 들여옵니다. 파일을 창에 끌어다 놓아도 됩니다.': '<b>Import</b> (bottom of the sidebar, ⋯ menu): bring in Markdown, a zip exported from Notion, HTML, CSV, or an offidia document (JSON) as pages. You can also drop files onto the window.',
+    '<b>가져오기</b>(사이드바 아래, ⋯ 메뉴): Markdown, 노션에서 내보낸 zip, HTML, CSV, Ophidian 문서(JSON)를 페이지로 들여옵니다. 파일을 창에 끌어다 놓아도 됩니다.': '<b>Import</b> (bottom of the sidebar, ⋯ menu): bring in Markdown, a zip exported from Notion, HTML, CSV, or an Ophidian document (JSON) as pages. You can also drop files onto the window.',
     '<b>⋯ → 내보내기</b>: 이 페이지 · 하위 페이지 포함 · 전체를 Markdown(데이터베이스는 CSV) · HTML · PDF로 내보냅니다. 여러 파일은 zip 하나로 받습니다.': '<b>⋯ → Export</b>: export this page · with subpages · everything as Markdown (databases as CSV) · HTML · PDF. Multiple files come as one zip.',
     '<b>이 페이지를 Markdown으로 복사</b>, <b>사본 다운로드</b>(지금 내용이 담긴 새 HTML 파일)도 ⋯ 메뉴에 있습니다.': '<b>Copy page as Markdown</b> and <b>Download a copy</b> (a new HTML file with the current content) are in the ⋯ menu too.',
     '테마와 인쇄': 'Theme and printing',
