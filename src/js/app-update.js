@@ -17,6 +17,7 @@
 //   - 받지 못하면 릴리즈 페이지에서 내려받은 ophidian.html 을 골라(받은 파일로…) 같은 방법으로 바꾼다.
 const UPDATE_REPO = 'kevinJread/offidia' // GitHub 저장소(소유자/이름). Publish 도 이 줄을 읽어 릴리즈할 곳을 정한다
 const UPDATE_KEY = 'offidia:update' // 마지막 확인 { at, tag, version, name, notes, url, published } · 릴리즈가 없으면 { at, none: true }
+const UPDATE_DONE_KEY = 'offidia:update-done' // 업데이트를 쓰고 다시 열기 직전 { version, name, path, at }: 다시 연 앱이 정말 그 버전인지 본다
 const UPDATE_AUTO_KEY = 'offidia:update-auto' // true | false. 없으면 켜짐(자동화 브라우저는 꺼짐)
 const UPDATE_EVERY = 12 * 3600e3 // 자동 확인 간격
 const UPDATE_RETRY = 30 * 60e3 // 확인이 네트워크에서 실패했을 때 다시 해 보기까지
@@ -46,7 +47,19 @@ const updAutoOn = () => { const v = lsGet(UPDATE_AUTO_KEY, null); return v == nu
 function updError(name, message) { const e = new Error(message); e.name = name; return e }
 
 // ---- 확인 ----
+/** 업데이트 뒤 다시 열었는데 이 페이지가 여전히 예전 버전이면, 새 앱은 이름만 같은 다른 사본(저장에 연결된 파일)에 들어간 것이다.
+ *  파일 핸들로는 경로를 알 수 없어 쓰기 전에는 가려낼 수 없으므로, 다시 연 뒤에 알린다 */
+function updCheckReopen() {
+  const d = lsGet(UPDATE_DONE_KEY, null)
+  if (!isObj(d) || d.path !== location.pathname) return
+  lsSet(UPDATE_DONE_KEY, null)
+  if (Date.now() - (+d.at || 0) > 5 * 60e3 || str(d.version) === APP_VERSION) return
+  setTimeout(() => void modal({ title: tt('업데이트가 다른 파일에 들어갔습니다'), body: h('div', null,
+    h('p', null, tt('새 버전({version})은 저장에 연결된 파일 {name}에 썼지만, 지금 열린 파일은 그 파일이 아니어서 아직 {current}입니다. 이름이 같은 다른 사본(예: 내려받기 폴더의 파일)에 저장하고 있었습니다.', { version: str(d.version), name: str(d.name), current: APP_VERSION })),
+    h('p', null, tt('이 파일을 쓰려면 편집을 누르고 지금 열려 있는 이 파일을 고른 뒤 다시 업데이트하세요. 아니면 새 버전이 든 그 사본을 여세요.'))) }), 300)
+}
 function updInit() {
+  updCheckReopen()
   const saved = lsGet(UPDATE_KEY, null)
   UPD.info = isObj(saved) ? saved : null
   renderUpdateBadge()
@@ -265,6 +278,7 @@ async function updInstall(html, version) {
     // 이 페이지 자신의 파일에 썼으면 다시 열어 새 앱을 띄운다(서버의 파일은 언제나 이 페이지의 주소다). 새 문서가 쓰는 파일은 이 페이지의 파일이 아니다
     if (!S.detached && !handle.davTarget && (handle.dav || (handle.name === FILE_NAME && location.protocol === 'file:'))) {
       toast(tt('새 버전({version})으로 다시 엽니다…', { version }), 10000)
+      lsSet(UPDATE_DONE_KEY, { version, name: handle.name, path: location.pathname, at: Date.now() })
       if (dirty()) draftPut() // 쓰는 사이 들어온 변경: 다시 열면 복구를 묻는다
       S.reloading = true // 떠나기 확인(beforeunload)을 건너뛴다
       location.reload()
