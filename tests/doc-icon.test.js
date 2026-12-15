@@ -7,7 +7,7 @@ const path = require('path'), fs = require('fs')
   const ev = (fn, arg) => page.evaluate(fn, arg)
   const doc = () => ev(() => window.offidia.doc())
   const fav = () => ev(() => document.querySelector('link[rel=icon]').getAttribute('href'))
-  const isLogo = (v) => decodeURIComponent(v).includes('viewBox="263.5 168 716 716"')
+  const isLogo = (v) => decodeURIComponent(v).includes('viewBox="0 0 64 64"') && decodeURIComponent(v).includes('#2b8a3e')
   const wsIcon = () => ev(() => { const b = document.querySelector('.ws .ws-icon'); return b && { hidden: b.hidden, disabled: b.disabled, empty: b.classList.contains('empty'), img: (b.querySelector('img') || {}).className || '', src: (b.querySelector('img') || {}).src || '', alt: (b.querySelector('img') || {}).alt || '', opacity: getComputedStyle(b).opacity } })
   const newPage = async () => { await page.click('.side-new'); await page.click('.side-new-menu .item:has-text("새 페이지")'); await page.waitForFunction(() => !document.querySelector('.page-icon')) }
 

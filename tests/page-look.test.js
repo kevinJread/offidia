@@ -171,7 +171,7 @@ const ok = H.check
   p = await cur(); ok('아이콘 제거', p.icon === '')
   ok('파비콘 기본으로(문서 아이콘)', await page.evaluate(() => { const img = document.querySelector('.ws .ws-icon img'); return !!img && document.querySelector('link[rel=icon]').getAttribute('href') === img.getAttribute('src') }))
   await page.evaluate(() => { const d = window.offidia.doc(); d.icon = ''; window.offidia.loadDoc(d) })
-  ok('문서 아이콘도 없으면 로고', await page.evaluate(() => { const v = decodeURIComponent(document.querySelector('link[rel=icon]').getAttribute('href')); return v.startsWith('data:image/svg+xml,') && v.includes('viewBox="263.5 168 716 716"') && v.includes('prefers-color-scheme:dark') }))
+  ok('문서 아이콘도 없으면 로고', await page.evaluate(() => { const v = decodeURIComponent(document.querySelector('link[rel=icon]').getAttribute('href')); return v.startsWith('data:image/svg+xml,') && v.includes('viewBox="0 0 64 64"') && v.includes('#2b8a3e') && v.includes('prefers-color-scheme:dark') }))
   await page.keyboard.press('Control+z') // 문서 아이콘 지운 것(loadDoc) 되돌리기
   await page.keyboard.press('Control+z') // 페이지 아이콘 제거 되돌리기
   // 콜아웃 아이콘
