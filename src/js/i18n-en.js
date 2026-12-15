@@ -2382,6 +2382,9 @@ I18N.en = {
   '다음부터 열 때 묻지 않고 {target}에 연결합니다': 'From now on, opening this file connects to {target} without asking',
 
   // app-update.js
+  '업데이트가 다른 파일에 들어갔습니다': 'The update went into a different file',
+  '새 버전({version})은 저장에 연결된 파일 {name}에 썼지만, 지금 열린 파일은 그 파일이 아니어서 아직 {current}입니다. 이름이 같은 다른 사본(예: 내려받기 폴더의 파일)에 저장하고 있었습니다.': 'The new version ({version}) was written to {name}, the file this page saves to. That is not the file open now, so this page is still {current}. It was saving to another copy with the same name (for example, one in your Downloads folder).',
+  '이 파일을 쓰려면 편집을 누르고 지금 열려 있는 이 파일을 고른 뒤 다시 업데이트하세요. 아니면 새 버전이 든 그 사본을 여세요.': 'To use this file, press Edit, choose this open file, then update again. Or open the other copy, which has the new version.',
   'GitHub이 응답하지 않습니다': 'GitHub isn’t responding',
   'GitHub에 연결할 수 없습니다(오프라인?)': 'Can’t reach GitHub (offline?)',
   'GitHub 요청 한도를 넘었습니다. 한 시간쯤 뒤에 다시 시도하세요.': 'Hit GitHub’s request limit. Try again in about an hour.',

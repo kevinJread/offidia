@@ -205,6 +205,38 @@ const openMore = async (page) => { await page.click('.ws-name'); await page.wait
     await T.browser.close()
   }
 
+  // ---- 연결된 파일이 이름만 같은 다른 사본(예: 내려받기 폴더): 새 앱은 그 사본에 들어가고, 다시 연 이 페이지는 예전 버전이므로 알린다 ----
+  {
+    const T = await setup({ kind: 'full+hook', auto: false })
+    const { page, file } = T
+    const other = file + '.copy-in-downloads'
+    fs.writeFileSync(other, fs.readFileSync(file, 'utf8'))
+    await page.exposeFunction('__otherRead', () => fs.readFileSync(other, 'utf8'))
+    await page.exposeFunction('__otherWrite', (text) => { fs.writeFileSync(other, text); return true })
+    const attached = await page.evaluate(async () => {
+      let text = await window.__otherRead(), mod = Date.now()
+      const name = decodeURIComponent(location.pathname.split('/').pop()) // 이름은 같다
+      const handle = { kind: 'file', name, queryPermission: async () => 'granted', requestPermission: async () => 'granted',
+        getFile: async () => new File([text], name, { lastModified: mod }),
+        createWritable: async () => { let buf = ''; return { write: async (s) => { buf += s }, abort: async () => {}, close: async () => { text = buf; mod += 1000; await window.__otherWrite(buf) } } } }
+      return window.offidia.attachHandle(handle)
+    })
+    ok(attached, '다른 사본: 가짜 파일 핸들에 연결')
+    const before = fs.readFileSync(file, 'utf8')
+    await openMore(page); await page.click('.menu .item:has-text("업데이트 확인")')
+    await page.waitForSelector('.modal h2:text-is("새 버전 9.9.9")')
+    await Promise.all([page.waitForEvent('load'), page.click('.modal .acts button.primary:has-text("업데이트")')])
+    await page.waitForFunction(() => !!window.offidia)
+    ok(fs.readFileSync(other, 'utf8').includes("\nconst APP_VERSION = '9.9.9'") && fs.readFileSync(file, 'utf8') === before, '다른 사본: 새 앱은 연결된 사본에, 이 파일은 그대로')
+    eq('다른 사본: 다시 연 이 페이지는 예전 버전', await page.evaluate(() => window.offidia.version), CUR)
+    await page.waitForSelector('.modal h2:text-is("업데이트가 다른 파일에 들어갔습니다")')
+    const t = await modalText(page)
+    ok(t.includes('9.9.9') && t.includes(CUR) && t.includes('다른 사본'), '다른 사본: 새 버전 · 지금 버전 · 까닭을 알린다', t)
+    eq('다른 사본: 기록은 한 번만 쓴다', await page.evaluate(() => localStorage.getItem('offidia:update-done')), null)
+    ok(!T.errs.length, '다른 사본: 콘솔 오류 없음', T.errs)
+    await T.browser.close()
+  }
+
   // ---- 영어 화면 ----
   {
     const T = await setup({ auto: true })
