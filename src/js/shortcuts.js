@@ -89,6 +89,7 @@ function moreMenuExtra(anchor) {
     { label: tt('테마'), icon: isDark() ? '🌙' : '☀', hint: THEME_LABEL[getTheme()] + ' · Ctrl+Shift+L', action: () => openThemeMenu(rect) },
     { label: tt('단축키'), icon: '⌨', hint: 'Ctrl+Shift+/', action: openShortcutHelp },
     { label: tt('언어') + (UI_LANG === 'en' ? '' : ' · Language'), icon: 'languages', hint: UI_LANGS[UI_LANG], action: () => openUiLangMenu(rect) },
+    { label: tt('날짜 형식'), icon: 'calendar', hint: UI_SAMPLE_DAY.toLocaleDateString(UI_LOCALE), action: () => openUiRegionMenu(rect) },
     { label: tt('AI 프로바이더'), icon: 'key-round', hint: aiStatusHint(), action: openAiSettings },
     updMenuItem(), // 업데이트 확인 / 새 버전으로 업데이트…
   ].filter(Boolean)

@@ -9,6 +9,8 @@ I18N.en = {
   '저장하지 않고 바꾸기': 'Change without saving',
   '언어': 'Language',
   '브라우저 설정 따르기': 'Use browser setting',
+  '날짜 형식을 바꾸면 창을 다시 열어 이 HTML 파일의 문서로 돌아갑니다. 저장하지 않은 새 문서는 사라집니다. 먼저 Ctrl+S로 저장하세요.': 'Changing the date format reopens this window with this HTML file’s document. The unsaved new document will be lost. Press Ctrl+S to save it first.',
+  '날짜 형식': 'Date format',
 
   // core-fileformat.js
   '#{id} 블록을 찾을 수 없습니다': "Couldn't find the #{id} block",
