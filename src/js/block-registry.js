@@ -42,8 +42,9 @@ function newBlock(type = 'p', extra = {}) {
   if (type === 'callout') b.icon = '💡'
   return Object.assign(b, extra)
 }
+// 새 페이지는 기본으로 전체 너비(페이지 메뉴에서 끌 수 있다)
 function newPage(title = '', parent = null) {
-  return { id: uid('p'), title, icon: '', parent, created: nowIso(), blocks: [newBlock('p')] }
+  return { id: uid('p'), title, icon: '', parent, created: nowIso(), fullWidth: true, blocks: [newBlock('p')] }
 }
 
 function normalizeBlock(b, id) {
