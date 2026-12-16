@@ -2,6 +2,8 @@
 # Runs tools/release.mjs exactly as a local Publish would: tag v1.4.<revision> on a release commit (HEAD + ophidian.html),
 # then a release with the file attached. The app's updater reads that tag's ophidian.html.
 # Start it from Actions › Publish release › Run workflow (on main).
+# Afterwards the notes job rewrites the release notes in English (release-notes.yml, OpenAI key in the OPEN_AI_API_KEY secret).
+# It is called directly because a release created with GITHUB_TOKEN does not fire the release-notes workflow's release event.
 name: Publish release
 
 on:
@@ -23,6 +25,8 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      tag: ${{ steps.publish.outputs.tag }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -33,9 +37,18 @@ jobs:
       - name: Check translations
         run: node tools/i18n.mjs --check
       - name: Publish
+        id: publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           node tools/release.mjs --remote origin
+
+  notes:
+    needs: publish
+    if: needs.publish.outputs.tag != ''
+    uses: ./.github/workflows/release-notes.yml
+    with:
+      tag: ${{ needs.publish.outputs.tag }}
+    secrets: inherit
