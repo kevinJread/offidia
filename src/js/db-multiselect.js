@@ -1,7 +1,7 @@
 // ---- 여러 행 선택과 일괄 작업 ----------------------------------------------------------
 // 선택은 화면 상태다(문서에 넣지 않는다). 한 번에 한 DB의 행만 고른다.
 const DBSEL = { db: '', lk: '', ids: new Set(), anchor: null }
-const ROW_EL = '.db-tr[data-row], .db-card[data-row], .db-gcard[data-row], .db-li[data-row], .ev[data-row], .tl-row[data-row]'
+const ROW_EL = '.db-tr[data-row], .db-card[data-row], .db-gcard[data-row], .db-li[data-row], .db-fcard[data-row], .ev[data-row], .tl-row[data-row]'
 let selBar = null, selBarSlot = null, selBarQueued = false
 function animateRowCheck(check) {
   if (!moOn()) return
@@ -24,6 +24,7 @@ function decorateDbBody(body, dbp, view, edit) {
         const every = ids.length && ids.every((id) => DBSEL.ids.has(id))
         for (const id of ids) { if (every) DBSEL.ids.delete(id); else DBSEL.ids.add(id) }
         DBSEL.anchor = null
+        cselClear()
         paintAllRowSel()
         animateRowCheck(all)
       })
@@ -42,6 +43,7 @@ function decorateDbBody(body, dbp, view, edit) {
   }
   paintRowSel(body, dbp.id)
   queueSelBar()
+  queueCellPaint() // 표의 고른 칸(db-cellsel.js)
   return body
 }
 function paintRowSel(body, dbId) {
@@ -74,7 +76,26 @@ function toggleRowSel(el, rowId, range) {
   const a = range && DBSEL.anchor ? order.indexOf(DBSEL.anchor) : -1, b = order.indexOf(rowId)
   if (a >= 0 && b >= 0) { for (let i = Math.min(a, b); i <= Math.max(a, b); i++) DBSEL.ids.add(order[i]) }
   else { if (DBSEL.ids.has(rowId)) DBSEL.ids.delete(rowId); else DBSEL.ids.add(rowId); DBSEL.anchor = rowId }
+  cselClear()
   paintAllRowSel()
+}
+/** 사각형 선택(select-blocks.js startRubber)이 DB 위를 지날 때: 사각형에 닿은 행을 고른다.
+ *  rect가 null이면 사각형이 DB 밖으로 나간 것(블록 선택으로 넘어간다) — 시작 전 선택(base)만 남긴다.
+ *  끄는 동안에는 작업 막대를 띄우지 않는다(막대가 생기면 표가 밀려 사각형 아래 행이 바뀐다). 끝나면 paintAllRowSel. */
+function rubberSelectRows(root, rect, base) {
+  const ids = new Set(base || [])
+  if (rect) for (const el of root.querySelectorAll(ROW_EL)) {
+    if (el.closest('.db') !== root) continue
+    const r = el.getBoundingClientRect()
+    if (!r.height || r.bottom < rect.top || r.top > rect.bottom) continue
+    // 표·목록·타임라인 줄은 세로로만 본다(왼쪽 여백에서 끌어도 닿는다). 카드·일정은 사각형이 실제로 닿아야 한다.
+    if (el.matches('.db-tr, .db-li, .tl-row') || (r.right >= rect.left && r.left <= rect.right)) ids.add(el.dataset.row)
+  }
+  const lk = root.dataset.lk || ''
+  if (DBSEL.db === root.dataset.db && DBSEL.lk === lk && DBSEL.ids.size === ids.size && [...ids].every((id) => DBSEL.ids.has(id))) return
+  DBSEL.db = root.dataset.db; DBSEL.lk = lk; DBSEL.ids = ids; DBSEL.anchor = null
+  cselClear()
+  for (const el of document.querySelectorAll('.db')) { const b = el.querySelector(':scope > .db-body'); if (b) paintRowSel(b, el.dataset.db) }
 }
 function clearRowSel() {
   if (!DBSEL.ids.size) return false
@@ -144,6 +165,16 @@ function duplicateSelRows() {
   DBSEL.ids = new Set(copies); DBSEL.anchor = null
   paintAllRowSel()
 }
+/** 고른 행에서 연 행 메뉴(⋮⋮ · ⋯ · 오른쪽 클릭): 작업 막대와 같은 일을 그 자리에서 */
+function selRowsMenu(rect) {
+  const anchor = { getBoundingClientRect: () => rect }
+  openMenu(rect, [
+    { section: tt('{n}개 선택됨', { n: DBSEL.ids.size }) },
+    { label: tt('속성 편집'), icon: '✎', action: () => openBulkEdit(anchor) },
+    { label: tt('복제'), icon: '⧉', action: duplicateSelRows },
+    { label: tt('삭제'), icon: '🗑', danger: true, action: deleteSelRows },
+  ], { keyboard: true })
+}
 /** 속성 일괄 편집: 속성을 고르고 → 값을 정하면 고른 행 전부에 적용(실행 취소 한 번) */
 function openBulkEdit(anchor) {
   const dbp = dbPageOf(DBSEL.db)
@@ -153,15 +184,16 @@ function openBulkEdit(anchor) {
   openMenu(rect, [{ section: tt('{n}개 행의 속성 편집', { n: DBSEL.ids.size }) }, ...dbp.db.props.filter(editableProp).map((p) => (
     { label: p.name, icon: (DB_TYPES[p.type] || {}).icon, action: () => openBulkValue(p.id, rect) }))], { keyboard: true })
 }
-function openBulkValue(propId, rect) {
-  const dbId = DBSEL.db
+/** src: 바꿀 행 — 기본은 고른 행(DBSEL). 표에서 칸 여러 개를 골라 고칠 때는 db-cellsel.js가 그 행들을 넘긴다. */
+function openBulkValue(propId, rect, src = { db: DBSEL.db, rows: selRows }) {
+  const dbId = src.db, rowsOf = src.rows
   const P = () => { const d = dbPageOf(dbId); return d && propById(d, propId) }
   if (P()?.type === 'relation') {
-    const ids = [...DBSEL.ids]
+    const ids = rowsOf().map((r) => r.id)
     return openRelationPicker(dbId, ids, propId, { getBoundingClientRect: () => rect }, true)
   }
   const apply = (fn, keep = false) => {
-    commit(() => { const p = P(); if (p) for (const row of selRows()) fn(row, p) })
+    commit(() => { const p = P(); if (p) for (const row of rowsOf()) fn(row, p) })
     if (keep) rebuildPop(); else closePop()
   }
   const textInput = (ph, done) => {
@@ -173,7 +205,7 @@ function openBulkValue(propId, rect) {
     return input
   }
   openPop({ getBoundingClientRect: () => rect }, () => {
-    const p = P(), rows = selRows()
+    const p = P(), rows = rowsOf()
     if (!p || !rows.length) return null
     const box = h('div', { class: 'bpop' }, h('div', { class: 'sec' }, tt('{prop} — {n}개 행에 적용', { prop: p.name, n: rows.length })))
     if (OPTION_TYPES.has(p.type)) {
@@ -191,6 +223,16 @@ function openBulkValue(propId, rect) {
           pill(o, p.type === 'status'), n === rows.length ? h('span', { class: 'ck' }, svgIcon('check')) : n ? h('span', { class: 'ck faint' }, '–') : null))
       }
       box.append(list, textInput(tt('새 옵션 이름을 입력하고 Enter'), (name) => { if (name.trim()) apply((row, q) => put(row, q, optionByName(q, name, true).id, false), multi) }))
+    } else if (p.type === 'person') { // 사람: 여러 명(다중 선택처럼) — 모두에게 있으면 빼고, 아니면 더한다
+      const cur = (r) => { const v = propVal(r, p); return Array.isArray(v) ? v.filter((id) => typeof id === 'string') : [] }
+      const put = (row, q, id, off) => { const now = cur(row); setPropVal(row, q, off ? now.filter((k) => k !== id) : now.includes(id) ? now : [...now, id]) }
+      const list = h('div', { class: 'olist' })
+      for (const person of peopleOf().slice().sort((a, b) => cmpText(a.name, b.name))) {
+        const n = rows.filter((r) => cur(r).includes(person.id)).length
+        list.append(h('div', { class: 'oi', onmousedown: (e) => e.preventDefault(), onclick: () => apply((row, q) => put(row, q, person.id, n === rows.length), true) },
+          personChip(person.id), n === rows.length ? h('span', { class: 'ck' }, svgIcon('check')) : n ? h('span', { class: 'ck faint' }, '–') : null))
+      }
+      box.append(list, textInput(tt('사람 이름을 입력하고 Enter'), (name) => { if (name.trim()) apply((row, q) => put(row, q, personByName(name.trim(), true).id, false), true) }))
     } else if (p.type === 'checkbox') {
       box.append(popBtn(tt('☑ 체크'), () => apply((row, q) => setPropVal(row, q, true))), popBtn(tt('☐ 체크 해제'), () => apply((row, q) => setPropVal(row, q, false))))
     } else if (p.type === 'date') {
@@ -214,8 +256,11 @@ function rowClick(e, rowId, el) {
 }
 /** 전역 키(다른 처리가 다 끝난 뒤): Esc — 행 선택 해제 → 열린 창 닫기, Delete — 고른 행 삭제. 처리했으면 true. */
 function dbKeydown(e) {
+  if (cselKeydown(e)) return true // 표의 고른 칸(db-cellsel.js)
   const t = e.target
-  const typing = !!t && t !== sink && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || ''))
+  // 행 체크박스를 누르면 포커스가 체크박스에 남는다. 체크박스·버튼처럼 글자를 넣지 않는 입력은 입력 중으로 치지 않는다
+  const textInput = t && t.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|reset|range|color|file|image)$/i.test(t.type || '')
+  const typing = !!t && t !== sink && (t.isContentEditable || textInput || /^(TEXTAREA|SELECT)$/.test(t.tagName || ''))
   if (e.key === 'Escape') {
     if (clearRowSel()) { e.preventDefault(); return true }
     if (PEEK) { e.preventDefault(); closePeek(); return true }

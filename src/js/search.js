@@ -15,7 +15,7 @@ const revealBlock = (id) => jumpToBlock(id)
 function openSearch() {
   if ($('.modal-back')) return
   closeMenu(); closePop(); hideFmt()
-  const st = { scope: 'all', under: null, kind: '', field: 'updated', range: '', from: '', to: '', sort: 'rel', picking: false, saved: '' }
+  const st = { scope: 'all', under: null, kind: '', field: 'updated', range: '', from: '', to: '', sort: 'rel' }
   const input = h('input', { spellcheck: 'false' })
   const results = h('div', { class: 'results' })
   const bar = h('div', { class: 'sf' })
@@ -40,16 +40,55 @@ function openSearch() {
     const date = (key) => { const d = h('input', { type: 'date', title: key === 'from' ? tt('이 날부터') : tt('이 날까지') }); d.value = st[key]; d.addEventListener('change', () => { st[key] = d.value; render() }); return d }
     bar.replaceChildren(...[
       sel([['all', tt('제목 + 내용')], ['title', tt('제목만')], ['page', tt('지금 페이지 안')]], st.scope, (v) => { st.scope = v }, tt('범위', null, 'scope')),
-      st.scope === 'page' ? null : h('button', { type: 'button', class: under ? 'on' : null, title: tt('특정 페이지 아래에서만 찾기'),
-        onclick: () => { if (under) st.under = null; else { st.picking = true; st.saved = input.value; input.value = '' } renderBar(); render(); input.focus() } },
-      under ? [pageIcon(under), ' ' + tt('{title} 아래', { title: under.title || tt('제목 없음') }), svgIcon('x', 'dd')] : [tt('모든 위치'), svgIcon('chevron-down', 'dd')]),
+      st.scope === 'page' ? null : h('button', { type: 'button', class: under ? 'on' : null, title: tt('특정 페이지 아래에서만 찾기'), 'aria-haspopup': 'listbox', onclick: (e) => openLoc(e.currentTarget) },
+        under ? [pageIcon(under), ' ' + tt('{title} 아래', { title: under.title || tt('제목 없음') })] : tt('모든 위치'), svgIcon('chevron-down', 'dd')),
       st.scope === 'page' ? null : sel([['', tt('모든 종류')], ['page', tt('페이지')], ['db', tt('데이터베이스', null, 'filter')], ['row', tt('데이터베이스 행')]], st.kind, (v) => { st.kind = v }, tt('종류')),
       st.scope === 'page' ? null : sel([['', tt('모든 날짜')], ['today', tt('오늘')], ['7', tt('지난 7일')], ['30', tt('지난 30일')], ['custom', tt('직접 지정…')]], st.range, (v) => { st.range = v }, tt('날짜')),
       st.scope !== 'page' && st.range ? sel([['updated', tt('수정일 기준')], ['created', tt('생성일 기준')]], st.field, (v) => { st.field = v }, tt('날짜 기준')) : null,
       ...(st.scope !== 'page' && st.range === 'custom' ? [date('from'), date('to')] : []),
       st.scope === 'page' ? null : sel([['rel', tt('관련도순')], ['updated', tt('최근 수정순')], ['created', tt('최근 생성순')], ['name', tt('이름순')]], st.sort, (v) => { st.sort = v }, tt('정렬'))].filter(Boolean))
-    bar.hidden = st.picking
-    input.placeholder = st.picking ? tt('어느 페이지 아래에서 찾을까요? 페이지를 고르세요') : st.scope === 'page' ? tt('지금 페이지 안에서 찾기') : tt('페이지 제목이나 내용으로 검색')
+    input.placeholder = st.scope === 'page' ? tt('지금 페이지 안에서 찾기') : tt('페이지 제목이나 내용으로 검색')
+  }
+  // 위치 고르기: 다른 필터(고르기 칸)처럼 단추 아래로 펼친다. 페이지 제목으로 걸러 고르면 그 페이지와 하위만 찾는다.
+  const openLoc = (btn) => {
+    const q = h('input', { type: 'text', class: 'pq', placeholder: tt('페이지 검색'), spellcheck: 'false', 'aria-label': tt('특정 페이지 아래에서만 찾기') })
+    const box = h('div', { class: 'mv-list', role: 'listbox' })
+    let found = [], at = 0
+    const paintLoc = () => [...box.children].forEach((el, i) => el.classList.toggle('active', i === at))
+    const pick = (it) => { if (!it) return; closePop(); st.under = it.p ? it.p.id : null; renderBar(); render(); input.focus() }
+    const fill = (first = false) => {
+      const terms = q.value.trim().toLowerCase().split(/\s+/).filter(Boolean)
+      const rank = (p) => { if (p.id === st.under) return -1; const i = recent.indexOf(p.id); return i < 0 ? 1e9 : i }
+      const pages = index.filter((it) => terms.every((t) => it.title.includes(t)))
+      if (!terms.length) pages.sort((a, b) => rank(a.p) - rank(b.p)) // 안정 정렬: 고른 위치 · 최근 연 페이지 다음은 문서 순서
+      found = [...(terms.length ? [] : [{ p: null }]), ...pages.slice(0, 50).map((it) => ({ p: it.p }))]
+      at = first ? Math.max(0, found.findIndex((it) => (it.p ? it.p.id : null) === st.under)) : 0
+      box.replaceChildren(...found.map((it, i) => {
+        const path = it.p ? pathOf(it.p) : '', on = (it.p ? it.p.id : null) === st.under
+        return h('div', { class: 'oi', role: 'option', 'aria-selected': on ? 'true' : 'false', onmousedown: (e) => e.preventDefault(), onclick: () => pick(it), onmousemove: () => { if (at !== i) { at = i; paintLoc() } } },
+          h('span', null, it.p ? pageIcon(it.p) : svgIcon('globe')),
+          h('span', { class: 'mv-t' }, it.p ? it.p.title || tt('제목 없음') : tt('모든 위치')),
+          path ? h('small', null, path) : null,
+          on ? h('span', { class: 'ck' }, svgIcon('check')) : null)
+      }))
+      if (!found.length) box.append(h('div', { class: 'pad', style: 'color:var(--faint)' }, tt('결과 없음')))
+      paintLoc()
+    }
+    q.addEventListener('input', () => fill())
+    q.addEventListener('keydown', (e) => {
+      if (e.isComposing || e.keyCode === 229) return
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault()
+        if (!found.length) return
+        at = (at + (e.key === 'ArrowDown' ? 1 : -1) + found.length) % found.length
+        paintLoc()
+        box.children[at].scrollIntoView({ block: 'nearest' })
+      } else if (e.key === 'Enter') { e.preventDefault(); pick(found[at]) }
+    })
+    fill(true)
+    // 닫히면(Esc · 바깥 누름) 검색 칸으로 돌아온다. 검색 창 안의 다른 칸을 누른 것이면 그 칸에 둔다
+    const opened = openPop(btn, () => h('div', null, q, box), { focus: '.pq', cls: 'search-loc', onClose: () => { if (back.isConnected && !back.contains(document.activeElement)) input.focus() } })
+    if (opened && box.children[at]) box.children[at].scrollIntoView({ block: 'nearest' })
   }
   const inRange = (p) => {
     if (!st.range) return true
@@ -69,7 +108,6 @@ function openSearch() {
   const pathOf = (p) => ancestors(p).map((a) => a.title || tt('제목 없음')).join(' / ')
   const compute = () => {
     const q = input.value.trim().toLowerCase(), terms = q.split(/\s+/).filter(Boolean)
-    if (st.picking) return { terms, hits: index.filter((it) => terms.every((t) => it.title.includes(t))).map((it) => ({ p: it.p, pick: true })) }
     if (st.scope === 'page') {
       const it = index.find((x) => x.p.id === S.pageId)
       const hits = !it || !terms.length ? [] : blocksOf(it).filter((b) => { const low = b.text.toLowerCase(); return terms.every((t) => low.includes(t)) })
@@ -118,15 +156,15 @@ function openSearch() {
     rows = list.map((it, i) => {
       const p = it.p, path = inPage ? '' : pathOf(p)
       const dated = st.sort === 'updated' || st.sort === 'created'
-      const when = !it.pick && !inPage && (dated || st.range) ? stamp(p, dated ? st.sort : st.field) : 0
+      const when = !inPage && (dated || st.range) ? stamp(p, dated ? st.sort : st.field) : 0
       const row = h('div', { class: 'res', onclick: () => choose(i), onmousemove: () => { if (active !== i) { active = i; paint() } } },
         h('span', null, inPage ? '¶' : pageIcon(p)),
-        h('div', { class: 'rb' }, inPage ? markTerms(snippet(it.text, terms), terms) : markTerms(p.title || tt('제목 없음'), it.pick ? [] : terms),
+        h('div', { class: 'rb' }, inPage ? markTerms(snippet(it.text, terms), terms) : markTerms(p.title || tt('제목 없음'), terms),
           path ? h('small', null, path) : null,
           !inPage && it.text ? h('small', null, markTerms(snippet(it.text, terms), terms)) : null),
         when ? h('span', { class: 'rd' }, new Date(when).toLocaleDateString(UI_LOCALE)) : null)
       // 검색어도 필터도 없을 때: 최근 연 페이지를 먼저 보여 준다
-      if (!inPage && !it.pick && !terms.length && st.sort === 'rel') {
+      if (!inPage && !terms.length && st.sort === 'rel') {
         const isRecent = recent.includes(p.id), prev = list[i - 1]
         if (i === 0 && isRecent) out.push(h('div', { class: 'sec' }, tt('최근 페이지')))
         else if (!isRecent && prev && recent.includes(prev.p.id)) out.push(h('div', { class: 'sec' }, tt('모든 페이지')))
@@ -139,11 +177,10 @@ function openSearch() {
     results.replaceChildren(...out)
     paint()
   }
-  const close = () => back.remove()
+  const close = () => { back.remove(); closePop() }
   const choose = (i) => {
     const it = list[i]
     if (!it) return
-    if (it.pick) { st.under = it.p.id; st.picking = false; input.value = st.saved; renderBar(); render(); input.focus(); return }
     close()
     if (it.p.id !== S.pageId || !it.block) go(it.p.id)
     if (it.block) revealBlock(it.block)
@@ -153,11 +190,7 @@ function openSearch() {
   input.addEventListener('input', render)
   back.addEventListener('keydown', (e) => {
     if (e.isComposing || e.keyCode === 229) return
-    if (e.key === 'Escape') {
-      e.preventDefault()
-      if (st.picking) { st.picking = false; input.value = st.saved; renderBar(); render(); input.focus() } else close()
-      return
-    }
+    if (e.key === 'Escape') { e.preventDefault(); close(); return }
     if (e.target !== input) return
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (list.length) { active = (active + (e.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length; paint(); rows[active].scrollIntoView({ block: 'nearest' }) } }
     else if (e.key === 'Enter') { e.preventDefault(); choose(active) }

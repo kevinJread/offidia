@@ -37,9 +37,19 @@ const davEligible = () => DAV_PAGE && !!FILE_NAME && !S.detached
 /** 이 페이지를 내준 서버가 WebDAV 쓰기를 받는다(또는 로그인하면 받을 수도 있다): 잇기 입구가 서버판 연결 안내로 간다 */
 const davMaybe = () => davEligible() && (DAV.state === 'yes' || DAV.state === 'auth')
 
-/** 이 페이지 주소로 요청한다. 브라우저의 인증 정보는 기본으로 싣는다(same-origin). 본문까지 읽어 돌려준다. 연결 실패는 NetworkError */
+/** 이 페이지 주소로 요청한다. 브라우저의 인증 정보는 기본으로 싣는다(same-origin). 본문까지 읽어 돌려준다. 연결 실패는 NetworkError.
+ *  progress: 올리기에서 보낸 바이트를 progress(loaded, total)로 알린다(저장 진행 — sync-progress.js의 xhrSend, 시간 제한은 마지막 진행부터).
+ *  다른 출처의 주소(target)는 넘겨주기(redirect)를 막아야 해서 그대로 fetch로 보낸다: 진행은 모른다고 알린다(progress(0, 0)) */
 async function davFetch(method, opt = {}, target) {
-  const { timeout = DAV_TIMEOUT, credentials = 'same-origin', headers, body, as } = opt
+  const { timeout = DAV_TIMEOUT, credentials = 'same-origin', headers, body, as, progress } = opt
+  if (progress && body != null) {
+    if (!target) {
+      try { return await xhrSend(davUrl(), { method, headers, body, timeout, progress }) } catch (e) {
+        throw cloudError('NetworkError', e && e.name === 'TimeoutError' ? tt('서버가 응답하지 않습니다(시간 초과)') : tt('서버에 연결할 수 없습니다(네트워크를 확인하세요)'))
+      }
+    }
+    progress(0, 0)
+  }
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), timeout)
   try {
     // GET은 다시 확인만 하고(no-cache) 브라우저 캐시의 같은 버전을 쓴다: 방금 연 페이지라면 304로 내려받지 않고 끝난다
@@ -83,10 +93,10 @@ async function davRead(target, as) {
   const res = davCheck(await davFetch('GET', { timeout: DAV_UPLOAD_TIMEOUT, as }, target), tt('내려받기', null, 'op'))
   return { text: res.body, ...davMeta(res.headers, target), size: utf8Len(res.body) }
 }
-/** 마지막으로 본 버전(rev)일 때만 쓴다. 그 사이 바뀌었으면 ConflictError. 돌려주는 값: 새 파일 정보 */
-async function davWrite(data, rev, target) {
+/** 마지막으로 본 버전(rev)일 때만 쓴다. 그 사이 바뀌었으면 ConflictError. 돌려주는 값: 새 파일 정보. onProgress(sent, total): 올린 바이트 */
+async function davWrite(data, rev, target, onProgress) {
   const len = utf8Len(data)
-  const put = (match) => davFetch('PUT', { timeout: DAV_UPLOAD_TIMEOUT, body: data,
+  const put = (match) => davFetch('PUT', { timeout: DAV_UPLOAD_TIMEOUT, body: data, progress: onProgress,
     headers: { 'Content-Type': 'text/html; charset=utf-8', ...(match ? { 'If-Match': match } : null) } }, target)
   if (target) {
     if (!rev?.startsWith('"')) throw new Error(tt('안전하게 저장하려면 서버가 강한 ETag를 제공해야 합니다.'))
@@ -151,8 +161,8 @@ function davHandle(target, initial) {
         text: () => read(), blob: () => read('blob') }
       return file
     },
-    async save(data, stamp) {
-      const m = await davWrite(data, stamp && stamp.r, target)
+    async save(data, stamp, onProgress) {
+      const m = await davWrite(data, stamp && stamp.r, target, onProgress)
       return { name: hd.name, size: m.size, lastModified: m.modified, rev: m.rev }
     },
   }

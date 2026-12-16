@@ -80,6 +80,18 @@ const ok = H.eq
       // 실행 취소: 관계 → 속성 추가까지
       for (let i = 0; i < 3; i++) { await page.keyboard.press('Control+z'); await page.waitForTimeout(40) }
       ok('undo → relation prop gone', (await T()).db.props.some((p) => p.type === 'relation'), false)
+      // 속성 추가 → 상태: 노션처럼 시작 전 · 진행 중 · 완료가 미리 있다
+      await page.click('.db-th.add')
+      await page.waitForSelector('.dbpop .pname')
+      await page.click('.dbpop .property-type-change')
+      await page.click('.dbpop .property-type-option[data-type="status"]')
+      await page.keyboard.press('Escape')
+      const sp = (await T()).db.props.filter((p) => p.type === 'status').pop()
+      ok('new status prop starts with presets', sp.options.map((o) => [o.name, o.color, o.group]), [['시작 전', 'default', 'todo'], ['진행 중', 'blue', 'doing'], ['완료', 'green', 'done']])
+      await page.click(`.db-tr[data-row="r1"] .db-td[data-prop="${sp.id}"]`)
+      await page.waitForSelector('.dbpop .opop')
+      ok('status picker lists presets', await page.$$eval('.dbpop .olist .oi .pill', (e) => e.map((x) => x.textContent)), ['시작 전', '진행 중', '완료'])
+      await page.keyboard.press('Escape')
     }
     await page.evaluate(() => { location.hash = '#p/h' }); await page.waitForTimeout(100)
     await page.screenshot({ path: path.join(H.dir, `shot-table-${dark ? 'dark' : 'light'}.png`) })

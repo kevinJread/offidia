@@ -92,19 +92,28 @@ const cloudAborted = () => cloudError('AbortError', tt('클라우드 연결을 �
  * 시간 제한이 있는 fetch. 본문까지 읽어 { status, ok, headers, body, json() }를 돌려준다. 연결 실패는 NetworkError.
  * signal: 사용자가 [중단]을 누르면 끊는다(AbortError). 내려받는 중이어도 바로 멈춘다.
  * as: 'blob'이면 성공한 응답의 본문을 Blob으로(큰 문서 — 글 하나의 상한을 넘을 수 있다). 실패한 응답은 언제나 글이다.
+ * progress: 올리기에서 보낸 바이트를 progress(loaded, total)로 알린다(저장 진행 — sync-progress.js). 이때는 XMLHttpRequest로 보내고,
+ *   시간 제한은 마지막 진행부터 잰다.
  */
 async function cloudFetch(url, opt = {}) {
-  const { timeout = CLOUD_TIMEOUT, signal, as, ...rest } = opt
+  const { timeout = CLOUD_TIMEOUT, signal, as, progress, ...rest } = opt
   if (signal && signal.aborted) throw cloudAborted()
+  const done = (status, ok, headers, body) => ({ status, ok, headers, body, json() { try { return typeof body === 'string' ? JSON.parse(body) : null } catch { return null } } })
+  const netErr = (timedOut) => cloudError('NetworkError', timedOut ? tt('클라우드가 응답하지 않습니다(시간 초과)') : tt('클라우드에 연결할 수 없습니다(네트워크를 확인하세요)'))
+  // 올리기에 progress(loaded, total)가 있으면: 보낸 만큼을 알리고, 올라가는 동안에는 시간 제한을 늦춘다(sync-progress.js의 xhrSend)
+  if (progress && rest.body != null) {
+    let r
+    try { r = await xhrSend(url, { ...rest, timeout, signal, progress }) } catch (e) { if (e && e.name === 'AbortError') throw cloudAborted(); throw netErr(e && e.name === 'TimeoutError') }
+    return done(r.status, r.ok, r.headers, r.body)
+  }
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), timeout), stop = () => ctl.abort()
   if (signal) signal.addEventListener('abort', stop)
   try {
     const r = await fetch(url, { ...rest, signal: ctl.signal, credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' })
-    const body = as === 'blob' && r.ok ? await r.blob() : await r.text()
-    return { status: r.status, ok: r.ok, headers: r.headers, body, json() { try { return typeof body === 'string' ? JSON.parse(body) : null } catch { return null } } }
+    return done(r.status, r.ok, r.headers, as === 'blob' && r.ok ? await r.blob() : await r.text())
   } catch (e) {
     if (signal && signal.aborted) throw cloudAborted()
-    throw cloudError('NetworkError', e && e.name === 'AbortError' ? tt('클라우드가 응답하지 않습니다(시간 초과)') : tt('클라우드에 연결할 수 없습니다(네트워크를 확인하세요)'))
+    throw netErr(e && e.name === 'AbortError')
   } finally { clearTimeout(timer); if (signal) signal.removeEventListener('abort', stop) }
 }
 // PKCE(RFC 7636): 브라우저 안에서 비밀키 없이 로그인 코드를 토큰으로 바꾼다
@@ -115,7 +124,8 @@ const utf8Len = (s) => (typeof s === 'string' ? new TextEncoder().encode(s).leng
 
 // ---- 클라우드 파일 = 파일 핸들처럼 생긴 것 ------------------------------------------------
 // sync-file.js · sync-connect.js가 쓰는 모양: name, getFile() → { name, size, lastModified, rev, text(), blob() },
-// queryPermission/requestPermission, 그리고 클라우드만의 save(data, stamp) → 새 파일 정보. data는 글이나 Blob(큰 문서 — core-fileformat.js의 docOutData).
+// queryPermission/requestPermission, 그리고 클라우드만의 save(data, stamp, onProgress) → 새 파일 정보. data는 글이나 Blob(큰 문서 — core-fileformat.js의 docOutData).
+// onProgress(sent, total): 올린 바이트(저장 진행 — sync-progress.js).
 // ref: { id, name, path? } — 공급자가 파일을 가리키는 값. 정보를 받을 때마다 이름 · 경로를 새로 고친다(다른 곳에서 바꿨을 수 있다).
 // signal: 다시 잇는 동안의 [중단](cloudResume). 끊기면 읽기가 AbortError로 멈춘다. 이은 뒤에는 null로 둔다(저장 · 감시와는 상관없다).
 // onStep('stat' | 'read'): 지금 하는 일(띠의 진행 표시)
@@ -140,8 +150,8 @@ function cloudHandle(id, ref, signal = null) {
       const file = { name: hd.name, size: m.size, lastModified: m.modified, rev: m.rev, text: () => read(), blob: () => read('blob') }
       return file
     },
-    async save(data, stamp) {
-      const m = hd.note(await P.write(hd.ref, data, stamp && stamp.r))
+    async save(data, stamp, onProgress) {
+      const m = hd.note(await P.write(hd.ref, data, stamp && stamp.r, onProgress))
       return { name: hd.name, size: m.size, lastModified: m.modified, rev: m.rev }
     },
   }

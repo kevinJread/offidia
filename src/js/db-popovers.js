@@ -57,12 +57,28 @@ function rebuildPop() {
   if (!pop) return
   const content = pop.build()
   if (!content) return closePop()
-  const scroll = pop.el.scrollTop
+  const scroll = pop.el.scrollTop, inner = popScrolls(pop.el)
   pop.el.replaceChildren(content)
   pop.el.scrollTop = scroll
+  if (inner.length) {
+    const now = popScrolls(pop.el, true)
+    for (const [key, top] of inner) { const el = now.get(key); if (el) el.scrollTop = top }
+  }
   const r = pop.el.getBoundingClientRect()
   if (r.bottom > innerHeight - 8) pop.el.style.top = Math.max(8, innerHeight - 8 - r.height) + 'px'
   focusPop()
+}
+/** 팝오버 안에서 따로 스크롤하는 칸(속성 메뉴의 패널·유형 목록): class와 그 class 안의 차례로 짝지어 다시 그린 뒤에도 자리를 지킨다.
+ *  all=false면 스크롤된 칸의 [열쇠, scrollTop] 목록, all=true면 열쇠 → 칸 Map. */
+function popScrolls(root, all = false) {
+  const seen = new Map(), out = all ? new Map() : []
+  for (const el of root.querySelectorAll('[class]')) {
+    const cls = el.getAttribute('class'), i = seen.get(cls) || 0
+    seen.set(cls, i + 1)
+    if (all) out.set(cls + '#' + i, el)
+    else if (el.scrollTop) out.push([cls + '#' + i, el.scrollTop])
+  }
+  return out
 }
 function focusPop() {
   const f = pop && pop.focus && pop.el.querySelector(pop.focus)
@@ -96,8 +112,9 @@ function bindTextCommit(input, cur, apply) {
   input.addEventListener('keydown', (e) => { if (e.isComposing || e.keyCode === 229) return; if (e.key === 'Enter') { e.preventDefault(); run() } })
 }
 
-/** 칸 편집: 글자류는 칸 안 입력, 선택류·날짜는 팝오버, 체크박스는 바로 바꾸기 */
-function editCell(dbId, rowId, propId, cell) {
+/** 칸 편집: 글자류는 칸 안 입력, 선택류·날짜는 팝오버, 체크박스는 바로 바꾸기.
+ *  rows: 표에서 칸 여러 개를 골라 고친 것(db-cellsel.js) — 글자류 입력을 그 행들 모두에 넣는다. */
+function editCell(dbId, rowId, propId, cell, { rows = null } = {}) {
   const ctx = () => { const dbp = dbPageOf(dbId), row = pageById(rowId), p = dbp && propById(dbp, propId); return dbp && row && p ? { dbp, row, p } : null }
   const c = ctx()
   if (!c || !editableProp(c.p)) return
@@ -107,11 +124,31 @@ function editCell(dbId, rowId, propId, cell) {
   if (c.p.type === 'relation') return openRelationPop(dbId, rowId, propId, cell)
   if (c.p.type === 'files') return openFilesPop(dbId, rowId, propId, cell)
   if (c.p.type === 'checkbox') { dbCommit(() => { const x = ctx(); if (x) setPropVal(x.row, x.p, !propVal(x.row, x.p)) }); return }
-  const old = c.p.type === 'number' ? (propVal(c.row, c.p) ?? '') : str(propVal(c.row, c.p))
-  const input = h('input', { type: 'text', class: 'db-cell-input', value: String(old), spellcheck: 'false', inputmode: c.p.type === 'number' ? 'decimal' : null })
+  const textOf = (row) => String(c.p.type === 'number' ? (propVal(row, c.p) ?? '') : str(propVal(row, c.p)))
+  const bulk = rows && rows.length > 1 ? rows : null
+  // 여러 칸: 값이 모두 같으면 그 값, 다르면 빈칸에서 시작한다
+  const old = bulk && bulk.some((id) => { const r = pageById(id); return r && textOf(r) !== textOf(c.row) }) ? '' : textOf(c.row)
+  const input = h('input', { type: 'text', class: 'db-cell-input', value: old, spellcheck: 'false', inputmode: c.p.type === 'number' ? 'decimal' : null,
+    placeholder: bulk ? tt('{n}개 칸에 한꺼번에 입력', { n: bulk.length }) : null })
+  const tableKey = cell.closest('.db-table') && cell.closest('.db') ? cselKeyOf(cell.closest('.db')) : null
   for (const t of ['pointerdown', 'mousedown', 'click', 'dblclick']) input.addEventListener(t, (e) => e.stopPropagation())
+  // 제목 칸(표 · 타임라인)의 [열기]: 고치는 동안에도 칸 오른쪽에 남긴다. 평소에는 숨었다가 마우스가 오른쪽 끝으로 오면 입력 칸 위에 뜬다.
+  // 누르면 입력 칸의 포커스를 지키고(mousedown 막기) 고친 제목을 먼저 반영한 뒤 연다 — 칸이 다시 그려져 클릭이 사라지지 않게.
+  const opener = cell.querySelector(':scope>.db-open') && h('button', { class: 'db-open', type: 'button', tabindex: '-1', title: tt('페이지로 열기'),
+    onmousedown: (e) => e.preventDefault(),
+    onclick: (e) => {
+      e.stopPropagation()
+      const root = cell.closest('.db'), src = root ? { dbId: root.dataset.db, viewId: root.dataset.view || '' } : null
+      finish(true)
+      openRow(rowId, src)
+    } }, tt('열기'))
   cell.classList.add('editing-cell')
   cell.replaceChildren(input)
+  if (opener) {
+    cell.append(opener)
+    cell.addEventListener('pointermove', (e) => { const b = opener.getBoundingClientRect(); cell.classList.toggle('open-near', e.clientX >= b.left - 32) })
+    cell.addEventListener('pointerleave', () => cell.classList.remove('open-near'))
+  }
   input.focus()
   input.setSelectionRange(input.value.length, input.value.length)
   let done = false
@@ -123,20 +160,28 @@ function editCell(dbId, rowId, propId, cell) {
     finish(true, { row: other.dataset.row, prop: other.dataset.prop, props: !!other.closest('.db-props') })
   }
   document.addEventListener('mousedown', onDown, true)
-  const finish = (save, next) => {
+  const finish = (save, next, force = false) => {
     if (done) return
     done = true
     document.removeEventListener('mousedown', onDown, true)
     const val = input.value
-    if (save && val !== String(old)) {
-      dbCommit(() => { const x = ctx(); if (x) setPropVal(x.row, x.p, x.p.type === 'number' ? parseNum(val) : x.p.type === 'title' ? val : val.trim()) })
+    if (save && (val !== old || (force && bulk))) { // 여러 칸은 Enter로 넣으면 값이 같아도 모두에 넣는다
+      dbCommit(() => {
+        const x = ctx()
+        if (x) for (const id of bulk || [rowId]) { const row = pageById(id); if (row) setPropVal(row, x.p, x.p.type === 'number' ? parseNum(val) : x.p.type === 'title' ? val : val.trim()) }
+      })
     } else renderAll()
     if (next) startCellEdit(dbId, next.row, next.prop, next.props)
   }
   input.addEventListener('keydown', (e) => {
     if (e.isComposing || e.keyCode === 229) return
-    if (e.key === 'Enter') { e.preventDefault(); finish(true) }
-    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(false) }
+    if (e.key === 'Enter') { e.preventDefault(); finish(true, null, true) }
+    else if (e.key === 'Escape') {
+      e.preventDefault(); e.stopPropagation()
+      finish(false)
+      // 노션처럼 편집을 그만두면 그 칸이 골라진 채로 남는다(화살표로 옮기고 Enter로 다시 편집)
+      if (tableKey) { if (bulk) { if (cselOn()) focusSink() } else cselSet(tableKey, { row: rowId, prop: propId }, { row: rowId, prop: propId }) }
+    }
     else if (e.key === 'Tab') { e.preventDefault(); finish(true, nextCell(cell, e.shiftKey)) }
   })
   input.addEventListener('blur', () => finish(true))
@@ -183,20 +228,24 @@ function openOptionPop(dbId, rowId, propId, anchor) {
     const input = h('input', { type: 'text', class: 'oq', placeholder: tt('옵션 검색 또는 만들기'), value: q })
     const curBox = h('div', { class: 'cur' }, cur.map((id) => optOf(p, id)).filter(Boolean).map((o) =>
       h('span', { class: pillCls(o, p.type === 'status'), dataset: { c: o.color } }, o.name || ' ', h('b', { class: 'x', title: tt('빼기'), onmousedown: (e) => e.preventDefault(), onclick: () => pick({ o }) }, svgIcon('x')))))
-    const ql = q.trim().toLowerCase()
-    items = p.options.filter((o) => !ql || o.name.toLowerCase().includes(ql)).map((o) => ({ o }))
-    if (p.type === 'status') { const gi = (o) => Object.keys(STATUS_GROUPS).indexOf(statusGroup(o)); items.sort((a, b) => gi(a.o) - gi(b.o)) } // 할 일 → 진행 중 → 완료 순
-    if (q.trim() && !p.options.some((o) => o.name === q.trim())) items.push({ create: q.trim() })
-    if (active >= items.length) active = Math.max(0, items.length - 1)
-    const list = h('div', { class: 'olist' }, items.map((it, i) => h('div', { class: 'oi' + (i === active ? ' active' : ''), onmousedown: (e) => e.preventDefault(), onclick: () => pick(it), onmousemove: () => { if (active !== i) { active = i; for (const [k, el] of Array.from(list.children).entries()) el.classList.toggle('active', k === i) } } },
-      it.o ? [h('span', { class: pillCls(it.o, p.type === 'status'), dataset: { c: it.o.color } }, it.o.name || ' '), p.type === 'status' ? h('span', { class: 'faint og' }, STATUS_GROUPS[statusGroup(it.o)]) : null, cur.includes(it.o.id) ? h('span', { class: 'ck' }, svgIcon('check')) : null,
-        h('button', { class: 'oe', title: tt('옵션 편집'), onmousedown: (e) => e.preventDefault(), onclick: (e) => { e.stopPropagation(); openOptionEdit(dbId, propId, it.o.id, e.currentTarget) } }, svgIcon('ellipsis'))]
-        : [h('span', { class: 'faint' }, tt('만들기') + ' '), h('span', { class: 'pill', dataset: { c: nextOptColor(p) } }, it.create)])))
-    if (!items.length) list.append(h('div', { class: 'faint pad' }, tt('옵션을 입력해 만드세요')))
-    input.addEventListener('input', () => { q = input.value; active = 0; rebuildPop() })
+    const list = h('div', { class: 'olist' })
+    const paint = () => { // 입력칸은 그대로 두고 목록만 다시 그린다(한글 조합이 끊기지 않게)
+      const ql = q.trim().toLowerCase()
+      items = p.options.filter((o) => !ql || o.name.toLowerCase().includes(ql)).map((o) => ({ o }))
+      if (p.type === 'status') { const gi = (o) => Object.keys(STATUS_GROUPS).indexOf(statusGroup(o)); items.sort((a, b) => gi(a.o) - gi(b.o)) } // 할 일 → 진행 중 → 완료 순
+      if (q.trim() && !p.options.some((o) => o.name === q.trim())) items.push({ create: q.trim() })
+      if (active >= items.length) active = Math.max(0, items.length - 1)
+      list.replaceChildren(...items.map((it, i) => h('div', { class: 'oi' + (i === active ? ' active' : ''), onmousedown: (e) => e.preventDefault(), onclick: () => pick(it), onmousemove: () => { if (active !== i) { active = i; for (const [k, el] of Array.from(list.children).entries()) el.classList.toggle('active', k === i) } } },
+        it.o ? [h('span', { class: pillCls(it.o, p.type === 'status'), dataset: { c: it.o.color } }, it.o.name || ' '), p.type === 'status' ? h('span', { class: 'faint og' }, STATUS_GROUPS[statusGroup(it.o)]) : null, cur.includes(it.o.id) ? h('span', { class: 'ck' }, svgIcon('check')) : null,
+          h('button', { class: 'oe', title: tt('옵션 편집'), onmousedown: (e) => e.preventDefault(), onclick: (e) => { e.stopPropagation(); openOptionEdit(dbId, propId, it.o.id, e.currentTarget) } }, svgIcon('ellipsis'))]
+          : [h('span', { class: 'faint' }, tt('만들기') + ' '), h('span', { class: 'pill', dataset: { c: nextOptColor(p) } }, it.create)])))
+      if (!items.length) list.append(h('div', { class: 'faint pad' }, tt('옵션을 입력해 만드세요')))
+    }
+    paint()
+    input.addEventListener('input', () => { q = input.value; active = 0; paint() })
     input.addEventListener('keydown', (e) => {
       if (e.isComposing || e.keyCode === 229) return
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (items.length) { active = (active + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length; rebuildPop() } }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (items.length) { active = (active + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length; paint() } }
       else if (e.key === 'Enter') { e.preventDefault(); pick(items[active]) }
       else if (e.key === 'Backspace' && !input.value && cur.length && multi) { e.preventDefault(); pick({ o: optOf(p, cur[cur.length - 1]) }) }
     })
@@ -946,7 +995,7 @@ function openViewSettings(dbId, viewId, anchor, initialSection = '') {
           () => openGroupPop(dbId, viewId, origin)))
       }
       box.append(h('div', { class: 'sec vsettings-section' }, tt('데이터 소스 설정')),
-        S.pageId !== dbId ? entry('source', 'database', tt('데이터베이스'), dbp.title, () => { closePop(); go(dbId) }, false) : null,
+        ...(S.pageId !== dbId ? [entry('source', 'database', tt('데이터베이스'), dbp.title, () => { closePop(); go(dbId) }, false)] : []), // 기본 append는 null을 "null" 글자로 넣는다
         entry('properties', 'list', labels.properties, '', () => select('properties', '.vsettings-back')),
         entry('automation', 'zap', tt('자동화'), '', () => openAutomations(dbId, origin)))
       hierSettingsRows(box, dbId, viewId, at) // 하위 항목 · 종속성

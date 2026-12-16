@@ -13,7 +13,7 @@
 // · 편집 단추의 이름이 바뀌면 글자 하나씩 흐림에서 나온다. 테마를 바꾸면 누른 자리에서 원으로 번진다.
 // 다시 그리는 앱이라 움직임은 "그린 뒤 이전 자리에서 새 자리로"(FLIP) 건다: 그리기 앞뒤의 renderAll 훅과
 // document의 capture/bubble 리스너(대상의 처리기가 다시 그린 뒤 bubble에서 새 요소를 찾는다)로.
-const MO = { peekShut: false, side: null, sidePeek: null, drawn: new WeakMap(), page: null, mode: null, peek: false, tree: null, sheet: null, sheetKey: '', scrolls: new WeakMap(), x: -1, y: -1, at: 0, tab: null, tick: null, fold: null }
+const MO = { still: false, peekShut: false, side: null, sidePeek: null, drawn: new WeakMap(), page: null, mode: null, peek: false, tree: null, sheet: null, sheetKey: '', scrolls: new WeakMap(), x: -1, y: -1, at: 0, tab: null, tick: null, fold: null }
 const MO_GONE = [ // body에서 빠질 때 사본으로 사라지는 것들
   '.menu', '.dbpop', '.texpop', '.menu-filter', '.fmtbar', '.db-selbar', '.modal-back', '.lightbox', '.db-lightbox', '.fm-full', '.hint-tip', '.drop-cover', '.ch-tip',
 ]
@@ -262,9 +262,17 @@ function moItemKey(el) {
   const db = el.closest('.db'), tab = db && db.querySelector('.db-tab.on')
   return 'r:' + (db ? moDbKey(db) : '') + ':' + (tab ? tab.dataset.view : '') + ':' + el.dataset.row
 }
-const moRel = (el, root, rr) => { const r = el.getBoundingClientRect(); return { x: r.left - rr.left + root.scrollLeft, y: r.top - rr.top + root.scrollTop, r } }
+/** 자리는 내용 기준으로 잰다: root와 그 사이 스크롤 상자(표 · 타임라인 · 보드의 가로 스크롤)의 스크롤 양을 더한다.
+ *  새로 그린 본문은 보던 가로 위치를 조금 늦게 되돌리므로(db-render.js keepBodyScroll · 타임라인), 화면 기준으로 재면
+ *  안 움직인 행이 스크롤한 만큼 옮겨진 것으로 보여 누를 때마다 미끄러져 들어온다. */
+const moRel = (el, root, rr) => {
+  const r = el.getBoundingClientRect()
+  let x = r.left - rr.left + root.scrollLeft, y = r.top - rr.top + root.scrollTop
+  for (let a = el.parentElement; a && a !== root; a = a.parentElement) { x += a.scrollLeft; y += a.scrollTop }
+  return { x, y, r }
+}
 function moFlipFrom(roots, sel, keyOf) {
-  if (!moOn()) return null
+  if (!moOn() || MO.still) return null
   const m = new Map()
   for (const root of roots) {
     if (!root || !root.isConnected) continue
@@ -336,6 +344,21 @@ function moDbRefresh(el, redraw) {
 
 function moEnter(el, offset = 6) {
   if (moOn() && el) moAnim(el, [{ opacity: 0, translate: `${offset}px 0` }, { opacity: 1, translate: '0 0' }], { duration: 240, easing: MO_EASE_OUT })
+}
+/** fn(고치고 다시 그리기) 동안은 자리 옮김(FLIP)을 건너뛴다. 바뀐 것이 스스로 움직이고(열 맞춤의 너비) 둘레는 그 배치를
+ *  매 프레임 그대로 따라가는 때 — 아니면 아래 블록이 끝 자리 기준의 미끄러짐과 줄어드는 높이를 겹쳐, 내려갔다 올라온다. */
+function moStill(fn) { MO.still = true; try { return fn() } finally { MO.still = false } }
+/** 열 너비를 정해 다시 그린 뒤(경계 더블클릭 맞춤): 그 열의 칸들이 이전 너비(from)에서 새 너비(to)로 늘거나 준다.
+ *  props는 움직일 너비 속성(단순 표는 칸의 min/max-width도 함께). onlyVisible이면 화면 안의 줄(칸의 부모)만 움직인다 —
+ *  데이터베이스 표는 줄마다 따로 놓이므로 그래도 어긋나지 않고, 화면 밖에서 그리기를 건너뛴 행을 깨우지 않는다.
+ *  단순 표는 한 열을 칸들이 함께 정하므로 모두 움직인다. */
+function moColWidth(cells, from, to, { props = ['width'], onlyVisible = false } = {}) {
+  if (!moOn() || !(Math.abs(to - from) >= 1)) return
+  const frame = (w) => Object.fromEntries(props.map((p) => [p, w + 'px'])), vh = innerHeight
+  for (const c of cells) {
+    if (onlyVisible) { const r = (c.parentElement || c).getBoundingClientRect(); if (r.bottom < -40 || r.top > vh + 40) continue }
+    moAnim(c, [frame(from), frame(to)], { duration: 300, easing: MO_EASE_OUT })
+  }
 }
 
 // 배지의 너비는 그대로 두고, 줄의 높이와 배지의 위치·투명도만 전환한다.

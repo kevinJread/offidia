@@ -71,6 +71,9 @@ fs.copyFileSync(SRC, COPY)
   ok(await page.locator('.db-count').count() === 1, 'count line back')
   // 보기 설정 → 그룹화 버튼, 레이아웃 보드 전환
   await page.locator('.db-more').click(); await page.screenshot({ path: H.tmp('vs.png') })
+  // 데이터베이스 페이지 안에서는 '데이터베이스' 바로가기 줄이 빠진다. 그 자리에 "null" 글자가 찍히면 안 된다
+  const vsText = await page.locator('.dbpop').innerText()
+  ok(!/\bnull\b/.test(vsText) && await page.locator('.dbpop [data-setting="source"]').count() === 0, 'view settings on db page: no source row, no "null" text')
   await page.click('.dbpop [data-setting="layout"]')
   await page.locator('.dbpop .lay:has-text("보드")').click(); await page.waitForTimeout(100)
   v = await V(); ok(v.type === 'board' && v.group, 'board gets a group prop ' + v.group)

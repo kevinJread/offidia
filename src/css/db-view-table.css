@@ -21,6 +21,8 @@ body.db-resizing,body.db-resizing *{cursor:col-resize!important;user-select:none
 .db-td{white-space:nowrap;text-overflow:ellipsis;line-height:22px}
 .db-td .pills{flex-wrap:nowrap}
 .editing .db-td.ed:hover{background:var(--hover)}
+/* 편집 중에는 칸을 끌어도 제목 글자가 여러 행에 걸쳐 선택되지 않게 한다(칸을 누르면 입력칸이 열리고, 거기서는 글자를 고를 수 있다) */
+.editing .db-table .db-td{-webkit-user-select:none;user-select:none}
 .db-td.title{font-weight:500}
 /* 제목 칸의 [열기]: 글 위에 겹쳐 띄우지 않고 한 줄에 나란히 둔다(들여쓰기 · ▸ · 제목 · 열기). 단추가 보이면(행에 올렸을 때)
    제목이 그 앞에서 말줄임(…)으로 줄어든다. 편집 중에는 칸 전체가 입력 칸 하나로 바뀐다(editCell). */
@@ -44,9 +46,19 @@ body.db-resizing,body.db-resizing *{cursor:col-resize!important;user-select:none
 .db-rh:hover{box-shadow:inset 0 0 0 30px var(--hover)}
 .db-cell-input{width:100%;border:0;outline:none;background:transparent;font:inherit;color:var(--fg);padding:0;line-height:22px}
 .editing-cell{box-shadow:inset 0 0 0 2px var(--accent);background:var(--bg)!important}
+/* 제목을 고치는 중(표 · 타임라인): 입력 칸이 칸 너비를 다 쓰고 [열기]는 칸 오른쪽에 숨어 있다. 마우스가 오른쪽 끝으로 오면(open-near)
+   입력 칸 위에 떠서 누를 수 있다. 마우스 올리기가 없는 화면(터치)에서는 늘 보이고 입력 칸이 그만큼 줄어든다. */
+.db :is(.db-td,.tl-c).title.editing-cell>.db-open{display:block;visibility:visible;position:absolute;top:50%;right:calc(8px + var(--db-title-clip,0px));transform:translateY(-50%);opacity:0;pointer-events:none;transition:opacity .12s}
+.db :is(.db-td,.tl-c).title.editing-cell.open-near>.db-open{opacity:1;pointer-events:auto}
+@media (hover:none){
+  .db :is(.db-td,.tl-c).title.editing-cell>.db-open{position:static;transform:none;margin-left:6px;opacity:1;pointer-events:auto}
+  .db :is(.db-td,.tl-c).title.editing-cell>.db-cell-input{min-width:0}
+}
 /* 큰 표: 화면 밖의 행은 배치·그리기를 건너뛴다(행 3000개 표에서 커밋마다 300ms 넘던 레이아웃이 20ms 아래로).
    건너뛴 행의 높이를 어림값(36px)으로 잡으므로, 다시 그려도 스크롤 위치가 어긋나지 않게 행 높이를 36px로 고정한다(칸 내용은 한 줄 22px). */
 @media screen{.db-table .db-tr[data-row]{content-visibility:auto;contain-intrinsic-height:auto 36px}.db-table .db-tr[data-row]>.db-td{height:36px}}
+/* 열 맞춤(fitCol)으로 잴 때만 잠시 모든 행을 배치한다: 건너뛴 행을 칸마다 따로 깨우면 3000행에서 7초가 걸린다 */
+@media screen{.db-table.db-fitting .db-tr[data-row]{content-visibility:visible}}
 .db-table.has-wrap .db-tr[data-row]>.db-td{height:auto}
 .db-td.wrapped{white-space:normal;overflow-wrap:anywhere}
 .db-td.wrapped :is(.pills,.db-files){flex-wrap:wrap}

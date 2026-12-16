@@ -147,6 +147,7 @@ function convertProp(dbp, p, type) {
   for (const k of PROP_EXTRA_KEYS) delete p[k]
   if (type === 'number' || type === 'formula' || type === 'rollup') p.format = 'number'
   if (OPTION_TYPES.has(type)) p.options = wasOpt ? oldOptions : []
+  if (type === 'status' && !p.options.length) p.options = statusDefault() // 노션처럼 시작 전 · 진행 중 · 완료로 시작한다(같은 이름의 값은 그 옵션으로)
   if (type === 'status') fixStatusGroups(p.options)
   initPropExtra(dbp, p)
   rows.forEach((r, i) => {

@@ -59,6 +59,34 @@ const H = require('./lib/harness'), { ok, eq } = H
   ok(wHover.shown && wHover.gap >= 4, 'wrapped: the button shows beside the title, not over it', wHover)
   eq('wrapped: hovering does not re-wrap the title (row height stays)', wHover.h, wIdle.h)
 
+  // 제목을 고치는 중: [열기]는 숨었다가 마우스가 칸 오른쪽 끝으로 오면 뜨고, 누르면 고친 제목을 반영한 뒤 연다
+  await page.goto(H.url(T.file) + '#p/p-dm-tasks'); await page.waitForSelector(cell)
+  await page.evaluate(() => window.offidia.setMode('edit')); await page.waitForSelector('body.editing')
+  await page.click(cell, { position: { x: 30, y: 16 } })
+  await page.waitForSelector(`${cell} .db-cell-input`)
+  await page.keyboard.type(' 고침')
+  const editBtn = (s) => page.evaluate((sel) => {
+    const td = document.querySelector(sel), btn = td && td.querySelector(':scope>.db-open'), input = td && td.querySelector('.db-cell-input')
+    if (!btn) return { has: false }
+    const cs = getComputedStyle(btn), b = btn.getBoundingClientRect(), c = td.getBoundingClientRect()
+    return { has: true, shown: cs.display !== 'none' && cs.visibility !== 'hidden' && cs.opacity === '1', clickable: cs.pointerEvents !== 'none', inside: b.left >= c.left && b.right <= c.right, focused: document.activeElement === input, x: b.left + b.width / 2, y: b.top + b.height / 2, cellLeft: c.left }
+  }, s)
+  const eLeft = await editBtn(cell)
+  ok(eLeft.has && !eLeft.shown && !eLeft.clickable, 'editing title: the open button stays in the cell but is hidden while the mouse is on the left', eLeft)
+  await page.mouse.move(eLeft.cellLeft + 40, eLeft.y)
+  await page.mouse.move(eLeft.x, eLeft.y, { steps: 6 }); await page.waitForTimeout(200)
+  const eRight = await editBtn(cell)
+  ok(eRight.shown && eRight.clickable && eRight.inside && eRight.focused, 'editing title: moving the mouse to the right shows a clickable open button (input keeps focus)', eRight)
+  await page.mouse.move(eLeft.cellLeft + 40, eLeft.y, { steps: 4 }); await page.waitForTimeout(200)
+  ok(!(await editBtn(cell)).shown, 'editing title: moving back to the left hides it again')
+  await page.mouse.move(eRight.x, eRight.y, { steps: 4 }); await page.waitForTimeout(200)
+  await page.mouse.click(eRight.x, eRight.y)
+  await page.waitForFunction((id) => location.hash.includes(id) || !!document.querySelector('.peek'), first)
+  const saved = await page.evaluate((id) => window.offidia.doc().pages.find((p) => p.id === id).title, first)
+  ok(/ 고침$/.test(saved), 'editing title: clicking open saves the typed title and opens the row', saved)
+  await page.evaluate(() => window.offidia.setMode('view'))
+  await page.goto(H.url(T.file) + '#p/p-dm-tasks'); await page.waitForSelector(cell)
+
   // 타임라인의 제목 칸도 같다
   const tlView = await page.evaluate(() => window.offidia.doc().pages.find((x) => x.id === 'p-dm-tasks').db.views.find((v) => v.type === 'timeline').id)
   await page.click(`.db-tab[data-view="${tlView}"]`)

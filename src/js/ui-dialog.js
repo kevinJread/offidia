@@ -29,6 +29,13 @@ function toast(msg, ms = 2800) {
   clearTimeout(toastTimer)
   toastTimer = setTimeout(() => moHide(toastEl), ms)
 }
+/** 떠 있는 알림의 글만 바꾸고 시간을 늘린다(진행처럼 자주 바꿀 때 — 튀지 않게). 닫혀 있으면 새로 띄운다 */
+function toastUpdate(msg, ms = 2800) {
+  if (!toastEl || toastEl.hidden || toastEl.classList.contains('mo-leaving')) { toast(msg, ms); return }
+  if (toastEl.textContent !== msg) toastEl.textContent = msg
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => moHide(toastEl), ms)
+}
 function hideToast() { clearTimeout(toastTimer); if (toastEl && !toastEl.hidden) moHide(toastEl) }
 function copyText(text, msg) {
   const fallback = () => {

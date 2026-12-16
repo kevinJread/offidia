@@ -95,7 +95,7 @@ function blockSelKeydown(e) {
   if (!BS.ids.length || S.mode !== 'edit' || e.isComposing || e.keyCode === 229) return false
   const k = e.key, mod = (e.ctrlKey || e.metaKey) && !e.altKey, low = k.length === 1 ? k.toLowerCase() : k
   const ro = pageLocked() // 잠긴 페이지: 고르기·복사·이동만 되고, 블록을 바꾸는 키는 삼킨다
-  if ((e.ctrlKey || e.metaKey) && e.altKey && /^Digit\d$/.test(e.code)) {
+  if ((e.ctrlKey || e.metaKey) && e.altKey && /^Digit\d$/.test(e.code) && !altGrText(e)) {
     e.preventDefault()
     const t = TURN_KEYS[e.code.slice(5)]
     if (t && !ro) { turnInto(selHeads(), t); focusSink() }
@@ -138,7 +138,7 @@ function blockSelKeydown(e) {
       return true
     }
   }
-  if (k.length === 1 && !e.altKey) { e.preventDefault(); return true } // 글자 입력은 무시
+  if (k.length === 1 && (!e.altKey || altGrText(e))) { e.preventDefault(); return true } // 글자 입력은 무시(AltGr로 친 글자도)
   return false
 }
 function deleteSelection() {
@@ -212,7 +212,8 @@ function pasteIntoSelection(dt) {
 // ---- 마우스로 고르기: Shift+클릭, 글자를 다른 블록까지 끌기, 빈 곳에서 끌기(사각형) ------------
 function onScrollerMouseDown(e) {
   if (S.mode !== 'edit' || e.button !== 0 || BD) return
-  if (pageLocked()) return
+  const cur = curPage()
+  if (pageLocked() && !(cur && cur.db && !trashedPage(cur.id))) return // 잠긴 전체 페이지 DB는 행(값)을 고칠 수 있어 행 고르기는 된다
   const t = e.target, sc = ui.scroller
   if (ui.gutter.contains(t)) {
     // 노션처럼 줄 바로 왼쪽에서 끌기 시작해도 사각형 선택이 되게: ＋에서 끌면 사각형, 그냥 떼면 ＋ 클릭.
@@ -240,8 +241,36 @@ function onScrollerMouseDown(e) {
     if (id) watchTextDrag(id)
     return
   }
-  if (t.closest('.db,.db-props')) { if (BS.ids.length) clearBlockSel(); return }
+  if (t.closest('.db,.db-props')) {
+    if (BS.ids.length) clearBlockSel()
+    if (dbRubberOk(t)) startRubber(e) // DB 안의 빈 곳(표 줄의 오른쪽 빈자리, 체크박스 칸, 보기 바탕)에서 끌면 행 고르기
+    return
+  }
   if (rubberOk(t)) startRubber(e)
+}
+/** DB 안에서 사각형 선택을 시작해도 되는 빈 곳 */
+const DB_RUBBER = '.db-body:not(.db-form, .db-chart), .db-tr[data-row], .db-gut:not(.db-rh), .db-col'
+function dbRubberOk(t) {
+  const root = t.closest('.db')
+  return !!root && ui.page.contains(root) && t.matches(DB_RUBBER) && !t.closest('.db-props')
+}
+/** 사각형이 행을 고를 DB: 전체 페이지 DB는 언제나, 인라인 DB는 그 안에서 시작했거나 본문 칸 바깥 여백에서 행 높이에 맞춰 시작했을 때. */
+function rubberDbRoot(e) {
+  if (S.mode !== 'edit') return null
+  const own = e.target.closest && e.target.closest('.db')
+  if (own) return ui.page.contains(own) ? own : null
+  const full = ui.page.querySelector(':scope > .db')
+  if (full) return full
+  if (!ui.blocks || ui.blocks.hidden) return null
+  const b = ui.blocks.getBoundingClientRect()
+  if (e.clientX >= b.left && e.clientX <= b.right) return null // 본문 칸 안의 빈 곳: 블록 고르기
+  for (const root of ui.blocks.querySelectorAll('.db')) {
+    const body = root.querySelector(':scope > .db-body')
+    if (!body || !body.querySelector(ROW_EL)) continue
+    const r = body.getBoundingClientRect()
+    if (e.clientY >= r.top && e.clientY <= r.bottom) return root
+  }
+  return null
 }
 /** 사각형 선택을 시작해도 되는 빈 곳: 스크롤 영역 안에서 글·버튼·링크·체크박스·이미지가 아닌 곳. */
 function blockToggleClickId(e) {
@@ -290,12 +319,25 @@ function startRubber(e) {
   e.preventDefault() // 글자 선택이 시작되지 않게(편집 중인 블록의 포커스도 그대로 둔다)
   const sc = ui.scroller, x0 = e.clientX, y0 = e.clientY - sc.getBoundingClientRect().top + sc.scrollTop
   const had = BS.ids.length > 0
-  let x = x0, y = e.clientY, box = null
+  // DB 행 고르기: 전체 페이지 DB는 늘, 인라인 DB는 사각형이 그 DB 안에 머무는 동안(밖으로 나가면 DB 블록째 고르는 블록 선택)
+  const dbRoot = rubberDbRoot(e), fullDb = !!dbRoot && dbRoot.parentElement === ui.page
+  const rowBase = dbRoot && (e.ctrlKey || e.metaKey || e.shiftKey) && DBSEL.db === dbRoot.dataset.db && DBSEL.lk === (dbRoot.dataset.lk || '') ? [...DBSEL.ids] : null
+  let x = x0, y = e.clientY, box = null, rowsOn = false
   const update = () => {
     const r = sc.getBoundingClientRect(), top0 = y0 + r.top - sc.scrollTop
     const top = Math.min(top0, y), bottom = Math.max(top0, y), left = Math.min(x0, x), right = Math.max(x0, x)
     const vt = Math.max(r.top, top), vb = Math.min(r.bottom, bottom)
     Object.assign(box.style, { left: left + 'px', top: vt + 'px', width: right - left + 'px', height: Math.max(0, vb - vt) + 'px' })
+    if (dbRoot && dbRoot.isConnected) {
+      const dr = dbRoot.getBoundingClientRect()
+      if (fullDb || (top >= dr.top && bottom <= dr.bottom)) {
+        if (BS.ids.length) { BS.ids = []; paintBlockSel() }
+        rubberSelectRows(dbRoot, { top, bottom, left, right }, rowBase)
+        rowsOn = true
+        return
+      }
+      if (rowsOn) { rubberSelectRows(dbRoot, null, rowBase); rowsOn = false }
+    }
     const ids = []
     const scan = (box, inCol) => {
       for (const row of box.children) {
@@ -328,10 +370,20 @@ function startRubber(e) {
     window.removeEventListener('mousemove', move)
     window.removeEventListener('mouseup', up)
     stopAutoScroll()
-    if (!box) { if (had) clearBlockSel(); return }
+    if (!box) { // 끌지 않고 뗐다: 고른 것을 푼다(DB 안 빈자리 — 체크박스 옆 등 — 를 누른 것이면 고른 행은 둔다)
+      if (had) clearBlockSel()
+      if (!e.target.closest('.db')) clearRowSel()
+      cselClear()
+      return
+    }
     box.remove()
     document.body.classList.remove('sel-dragging')
     if (BS.ids.length) focusSink()
+    if (dbRoot) {
+      paintAllRowSel() // 끄는 동안 미뤄 둔 작업 막대
+      const a = document.activeElement
+      if (DBSEL.ids.size && a && a !== document.body && ui.page.contains(a)) a.blur() // Delete가 글 편집이 아니라 고른 행 삭제로 가게
+    }
     // 끌기를 끝낸 뒤 따라오는 click이 "빈 곳 클릭 → 새 블록"으로 처리되지 않게 한 번 삼킨다
     const swallow = (ev) => { ev.stopPropagation(); ev.preventDefault() }
     window.addEventListener('click', swallow, true)

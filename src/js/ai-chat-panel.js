@@ -205,7 +205,7 @@ function aiHelloEl() {
     h('div', { class: 'ai-avatar' }, svgIcon('sparkles')),
     h('h3', null, tt('무엇을 도와드릴까요?')),
     p ? null : h('div', { class: 'ai-nokey' },
-      h('p', null, tt('AI를 쓰려면 OpenAI 또는 OpenRouter API 키가 필요합니다. 키는 이 브라우저에만 저장됩니다.')),
+      h('p', null, tt('AI를 쓰려면 OpenAI · OpenRouter API 키를 넣거나 로컬 모델(Ollama · LM Studio)을 연결하세요. 설정은 이 브라우저에만 저장됩니다.')),
       h('button', { type: 'button', class: 'ai-pill', onclick: aiOpenSettings }, svgIcon('key-round'), tt('AI 프로바이더 설정'))),
     // 도구를 못 쓰는 모델이면 미리 알린다(질문에 답만 한다)
     p && aiNoToolsNow(p) ? h('div', { class: 'ai-nokey ai-notools' },
@@ -375,7 +375,8 @@ function aiSend(text) {
     return
   }
   const p = aiProvider()
-  if (!p) { aiRender(); toast(tt('먼저 AI 프로바이더 키를 설정하세요')); aiOpenSettings(); return }
+  if (!p) { aiRender(); toast(tt('먼저 AI 프로바이더를 설정하세요')); aiOpenSettings(); return }
+  if (!aiModelOf(p)) { toast(tt('AI 프로바이더 설정에서 모델을 고르세요')); aiOpenSettings(); return } // 로컬 서버에 모델이 없다
   if (!AC.chat) AC.chat = aiNewChat(AC.perm)
   const pages = aiContextPages()
   AC.chat.messages.push({ role: 'user', content: text, at: nowIso(), ...(pages.length ? { ctx: pages.map((q) => ({ id: q.id, title: q.title || tt('제목 없음') })) } : null) })
@@ -492,7 +493,7 @@ function aiRetry() {
   const chat = AC.chat
   if (!chat || AC.busy) return
   const p = aiProvider()
-  if (!p) { aiOpenSettings(); return }
+  if (!p || !aiModelOf(p)) { aiOpenSettings(); return }
   while (chat.messages.length && chat.messages[chat.messages.length - 1].role !== 'user') chat.messages.pop()
   const q = chat.messages[chat.messages.length - 1]
   if (!q) return
@@ -537,7 +538,7 @@ function aiModelMenu(anchor) {
     items.push({ label: `${p.name} · ${aiModelOf(p)}`, hint: (p.model ? tt('설정한 모델') : tt('기본 모델')) + ' · ' + AI_TOOLS_UI[t].short, icon: t === 'no' || t === 'nochat' ? 'ban' : 'sparkles', checked: cur && cur.id === id,
       action: () => { aiSaveSettings({ ...s, active: id }); aiPaintModel(); if (!AC.chat || !AC.chat.messages.length) aiRender() } })
   }
-  if (items.length === 1) items.push({ label: tt('키가 있는 프로바이더가 없습니다'), off: true })
+  if (items.length === 1) items.push({ label: tt('설정한 프로바이더가 없습니다'), off: true })
   items.push({ section: tt('설정') }, { label: tt('모델 · 키 설정…'), icon: 'key-round', action: aiOpenSettings })
   openMenu(anchor.getBoundingClientRect(), items, { keyboard: true, cls: 'ai-menu' })
 }

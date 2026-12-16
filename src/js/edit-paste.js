@@ -1,6 +1,6 @@
 // ---- 붙여넣기 ----------------------------------------------------------------
-// 클립보드는 이 순서로 읽는다: ① offidia 블록(JSON, 그대로 복원) ② HTML(노션·구글 문서·웹 페이지 → 블록)
-// ③ 이미지 파일 ④ 평문(여러 줄이면 마크다운처럼). 결과가 한 문단이면 캐럿 자리에 글자로 넣는다.
+// 클립보드는 이 순서로 읽는다: ① offidia 블록(JSON, 그대로 복원) ② 노션의 블록 기록(paste-notion.js)
+// ③ HTML(구글 문서·웹 페이지 → 블록) ④ 이미지 파일 ⑤ 평문(여러 줄이면 마크다운처럼). 결과가 한 문단이면 캐럿 자리에 글자로 넣는다.
 /** rawHtml: 파일 가져오기 — 글 안의 <u> <mark> <br> 같은 인라인 태그를 그대로 살린다(붙여넣기에서는 글자로 둔다). */
 function mdInline(s, rawHtml = false) {
   const keep = [] // 코드·수식·이스케이프·링크 주소는 치워 두었다가 마지막에 되돌린다(강조 기호로 읽히지 않게)
@@ -145,10 +145,12 @@ function readClipboard(dt) {
   if (synced) return { blocks: synced }
   const own = dt.getData(CLIP_TYPE)
   if (own) { const list = parseOwnClip(own); if (list && list.length) return { blocks: list } }
+  const notion = notionClip(dt) // 노션의 블록 기록(HTML보다 온전하다)
+  if (notion) return notion
   const files = imageFiles(dt)
   const html = dt.getData('text/html'), text = dt.getData('text/plain')
   if (html && !fromCodeEditor(html)) {
-    const list = htmlToBlocks(html)
+    const list = htmlToBlocks(notionHtmlFix(html))
     // 웹 페이지에서 "이미지 복사"를 하면 파일과 <img>가 함께 온다. 바이트가 든 파일 쪽이 낫다.
     if (files.length && !list.some((b) => b.type !== 'image')) return { files }
     if (list.length) return { blocks: list }

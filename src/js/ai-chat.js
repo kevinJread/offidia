@@ -3,7 +3,8 @@
 // · 맥락: 지금 페이지(페이지를 옮기면 따라간다 · 뺄 수 있다)와 @로 더한 페이지. 보낼 때 그 페이지들을 Markdown으로 바꿔
 //   시스템 메시지에 싣는다. 페이지 내용은 자료일 뿐 지시가 아니라고 못 박는다(글 속에 숨은 지시를 따르지 않게).
 // · 요청: OpenAI는 Responses API(POST {base}/responses, store: false — 생각 항목은 암호화된 채 받아 같은 질문의 다음 단계에 돌려준다),
-//   OpenRouter는 Chat Completions(POST {base}/chat/completions — reasoning_details를 같은 식으로 돌려준다). 둘 다 stream: true(SSE), tools(함수 호출).
+//   OpenRouter와 로컬 모델(Ollama · LM Studio …)은 Chat Completions(POST {base}/chat/completions — OpenRouter는 reasoning_details를 같은 식으로 돌려준다).
+//   모두 stream: true(SSE), tools(함수 호출). 로컬은 문맥이 모자라기 쉬워 넘친 것을 알아내 안내한다(aiCtxText · aiLocalCut).
 //   Responses API를 받지 않는 OpenAI 모델은 Chat Completions로, 스트리밍을 막아 둔 모델이면 stream 없이, 도구를 못 쓰는 모델이면 tools 없이 한 번 더.
 // · 기록: 문서(docId)마다 이 브라우저의 localStorage에 둔다. 파일 · 내보내기에는 들어가지 않는다.
 //   모양: [{ id, title, created, updated, perm?, messages: [메시지] }]
@@ -16,7 +17,7 @@ const AI_MAX_CHATS = 30
 const AI_PAGE_CHARS = 40000, AI_CTX_CHARS = 120000 // 페이지 하나 · 맥락 전체의 글자 상한(넘으면 앞부분만)
 const AI_HISTORY = 40 // 함께 보내는 지난 메시지 수(지금 질문의 단계들은 이보다 많아도 모두 보낸다)
 const aiChatsKey = () => 'offidia:ai-chats:' + S.doc.docId
-const aiModelOf = (p) => (p && (p.model || AI_DEFAULT_MODEL[p.id])) || ''
+const aiModelOf = (p) => (p && (p.model || AI_DEFAULT_MODEL[p.id] || (aiIsLocal(p.id) ? aiLocalPick(p.base) : ''))) || ''
 
 // ---- 기록 ----
 function aiLoadChats() {
@@ -118,10 +119,12 @@ function aiSystemPrompt(pages, tools = null) {
 
 // ---- 요청 ----
 const aiFail = (msg, status = 0) => Object.assign(new Error(msg), { status })
-async function aiReadError(r) {
+async function aiReadError(r, p = null) {
   let data = null
   try { data = await r.json() } catch { /* 본문이 JSON이 아님 */ }
   const msg = aiErrorMsg(data)
+  const ctx = p && aiIsLocal(p.id) ? aiCtxText(msg) : ''
+  if (ctx) return { status: r.status, msg, text: ctx }
   let text = aiErrorText({ status: r.status, data })
   // 모델 이름이 틀린 듯할 때만 설정을 가리킨다(오류 글에 'model'이 들었다고 다 그런 것은 아니다)
   if ((r.status === 404 && !/endpoint|tool|polic/i.test(msg)) || /(model|모델)\b[^.]{0,40}\b(not found|does not exist|not exist|invalid|unknown|not available)|\b(invalid|unknown) model|no such model|not a valid model/i.test(msg))
@@ -139,24 +142,28 @@ async function aiChatStream(p, model, messages, opts) {
   }
   return aiCompletionsStream(p, model, messages.map(({ _items, ...m }) => m), opts)
 }
-/** Chat Completions 한 번(OpenRouter, 그리고 Responses API를 받지 않는 OpenAI 모델) */
+/** Chat Completions 한 번(OpenRouter · 로컬 모델, 그리고 Responses API를 받지 않는 OpenAI 모델) */
 async function aiCompletionsStream(p, model, messages, { signal, onDelta, tools = null }) {
-  let stream = true, useTools = !!(tools && tools.length), noTools = false
-  const send = () => fetch(p.base + '/chat/completions', { method: 'POST', headers: aiHeaders(p), body: JSON.stringify({ model, messages, stream, ...(useTools ? { tools } : null) }),
+  const local = aiIsLocal(p.id)
+  // 로컬은 쓴 토큰 수(usage)를 받아 문맥이 잘렸는지 본다. 받지 않는 서버면 빼고 다시 보낸다
+  let stream = true, useTools = !!(tools && tools.length), noTools = false, usageOpt = local
+  const send = () => fetch(p.base + '/chat/completions', { method: 'POST', headers: aiHeaders(p),
+    body: JSON.stringify({ model, messages, stream, ...(stream && usageOpt ? { stream_options: { include_usage: true } } : null), ...(useTools ? { tools } : null) }),
     signal, credentials: 'omit', referrerPolicy: 'no-referrer' })
   let r
   try {
     for (let tries = 0; ; tries++) {
       r = await send()
       if (r.ok) break
-      const err = await aiReadError(r)
-      if (tries < 3 && useTools && (r.status === 400 || r.status === 404) && AI_NOTOOLS_RE.test(err.msg)) { useTools = false; noTools = true; continue } // 도구를 못 쓰는 모델
-      if (tries < 3 && stream && r.status === 400 && /stream/i.test(err.msg)) { stream = false; continue } // 스트리밍을 막아 둔 모델(조직 인증 전 등)
+      const err = await aiReadError(r, p)
+      if (tries < 4 && useTools && (r.status === 400 || r.status === 404) && AI_NOTOOLS_RE.test(err.msg)) { useTools = false; noTools = true; continue } // 도구를 못 쓰는 모델
+      if (tries < 4 && usageOpt && stream && r.status === 400 && /stream_options|include_usage/i.test(err.msg)) { usageOpt = false; continue }
+      if (tries < 4 && stream && r.status === 400 && /stream/i.test(err.msg)) { stream = false; continue } // 스트리밍을 막아 둔 모델(조직 인증 전 등)
       throw aiFail(err.text, err.status)
     }
   } catch (e) {
     if (e && (e.name === 'AbortError' || 'status' in e)) throw e
-    throw aiFail(navigator.onLine === false ? tt('오프라인입니다') : tt('연결하지 못했습니다(네트워크 · 방화벽 · 확장 프로그램을 확인하세요)'))
+    throw aiFail(aiNetText(e, local))
   }
   let text = ''
   const calls = []
@@ -188,8 +195,20 @@ async function aiCompletionsStream(p, model, messages, { signal, onDelta, tools 
       }
     }
   }
-  const done = () => ({ text, toolCalls: aiCleanCalls(calls.filter(Boolean)), noTools, toolsOk: useTools, reasoning: reasoning.length ? reasoning : null })
-  const pickError = (j) => (j && j.error ? aiFail(str(isObj(j.error) ? j.error.message : j.error) || tt('프로바이더가 오류를 돌려주었습니다')) : null)
+  let promptTokens = 0
+  const addUsage = (u) => { if (isObj(u) && Number(u.prompt_tokens) > 0) promptTokens = Number(u.prompt_tokens) }
+  const out = () => ({ text, toolCalls: aiCleanCalls(calls.filter(Boolean)), noTools, toolsOk: useTools, reasoning: reasoning.length ? reasoning : null })
+  // Ollama는 문맥을 넘으면 앞부분(지시 · 도구 정의)을 잘라 낸 채 답한다: 받은 글은 두되 그 답으로 이어 가지 않고(도구도 부르지 않고) 안내한다
+  const done = async () => {
+    const cut = local ? await aiLocalCut(p, model, promptTokens) : 0
+    if (cut) throw aiFail(aiCtxText('', cut))
+    return out()
+  }
+  const pickError = (j) => {
+    if (!j || !j.error) return null
+    const m = str(isObj(j.error) ? j.error.message : j.error)
+    return aiFail((local && aiCtxText(m)) || m || tt('프로바이더가 오류를 돌려주었습니다'))
+  }
   if (!/event-stream/i.test(r.headers.get('content-type') || '') || !r.body) {
     let j = null
     try { j = await r.json() } catch { throw aiFail(tt('응답을 읽지 못했습니다')) }
@@ -197,6 +216,7 @@ async function aiCompletionsStream(p, model, messages, { signal, onDelta, tools 
     if (err) throw err
     const c = j && Array.isArray(j.choices) && j.choices[0]
     if (c && isObj(c.message)) { addText(str(c.message.content)); addCalls(c.message.tool_calls); addReasoning(c.message.reasoning_details) }
+    addUsage(j && j.usage)
     return done()
   }
   const reader = r.body.getReader(), dec = new TextDecoder()
@@ -211,6 +231,7 @@ async function aiCompletionsStream(p, model, messages, { signal, onDelta, tools 
     if (err) throw err
     const c = j && Array.isArray(j.choices) && j.choices[0]
     if (c && isObj(c.delta)) { addText(c.delta.content); addCalls(c.delta.tool_calls); addReasoning(c.delta.reasoning_details) }
+    addUsage(j && j.usage) // include_usage면 마지막 조각(choices가 빔)에 온다
     return false
   }
   for (;;) {

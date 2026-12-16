@@ -33,7 +33,9 @@ async function cloudConnectFlow(link = null, signal = null) {
   hd.signal = null; hd.onStep = null
   cloudRemember(hd)
   if (S.mode === 'edit') lsSet(modeKey(), 'edit')
-  toast(tt('{target}에 연결했습니다. 편집 내용이 실시간으로 저장됩니다', { target: handleLabel(hd) }), 4000)
+  // 저장 대상이 이 HTML 파일에서 클라우드로 바뀌었다: 이 파일에는 더 이상 저장되지 않는다는 것까지 알린다(cloudLocalNote)
+  if (window.offidiaMobile) toast(tt('{target}에 연결했습니다. 편집 내용이 실시간으로 저장됩니다', { target: handleLabel(hd) }), 4000)
+  else toast(tt('{target}에 연결했습니다. 이제 편집 내용은 이 HTML 파일이 아니라 클라우드에 저장됩니다', { target: handleLabel(hd) }), 6000)
   return true
 }
 
@@ -48,6 +50,7 @@ function cloudDialog(preset, keyErr = null) {
   show()
   const body = h('div', { class: 'x-form cl-form' },
     h('p', { class: 'x-note' }, tt('편집 내용이 클라우드의 HTML 파일에 바로 저장되고, 다른 기기에서 열어 둔 화면에도 몇 초 안에 반영됩니다. 서버나 동기화 프로그램은 쓰지 않습니다.')),
+    cloudLocalNote(),
     h('label', { class: 'x-row' }, h('span', null, tt('저장할 곳')), sel),
     panes.map((p) => p.el),
     h('p', { class: 'x-note' }, tt('로그인 정보와 앱 키는 이 브라우저에만 저장되고 HTML 파일 · 내보내기에는 들어가지 않습니다. 로컬 파일로 열면 같은 브라우저로 연 다른 HTML 파일도 이 저장소를 함께 쓰므로, 권한은 Ophidian 파일로만 좁혀 받습니다.')))
@@ -66,6 +69,14 @@ function cloudDialog(preset, keyErr = null) {
       if (id && !cloudReady(id)) { toast(tt('{service} 앱 키를 넣어야 연결할 수 있습니다', { service: CLOUD[id].name }), 4000); return cloudDialog(id) }
       return id
     })
+}
+/** 연결하기 전에 알린다: 연결된 동안은 클라우드에만 쓰므로(cloud-core.js) 지금 연 HTML 파일은 연결하기 전 내용 그대로 남는다.
+ *  흔히 로컬 파일에도 저장되는 줄 알고 그 파일을 다른 곳에 옮기거나 다시 연다. 모바일 앱은 문서를 기기에 따로 두므로 빼 둔다 */
+function cloudLocalNote() {
+  if (window.offidiaMobile) return null
+  return h('div', { class: 'cl-local', role: 'note' }, svgIcon('triangle-alert'),
+    h('div', null, h('b', null, tt('이 HTML 파일에는 저장되지 않습니다')),
+      h('p', null, tt('연결한 뒤의 편집 내용은 클라우드의 파일에만 저장되고, 지금 연 이 HTML 파일은 연결하기 전 내용 그대로 남습니다. 이 브라우저에서 이 파일을 다시 열면 클라우드에 다시 연결해 최신 내용을 볼 수 있습니다.'))))
 }
 /** 공급자 한 곳의 칸: 계정 줄(로그아웃) · 앱 등록 정보(코드에 키가 없을 때). keyErr: 앱 키 문제(보이고 등록 정보를 펼친다) */
 function cloudPane(id, keyErr = '') {
@@ -205,11 +216,14 @@ async function cloudChooseFile(id) {
   if (!pick) return null
   if (pick.id) return cloudHandle(id, files.find((f) => f.id === pick.id))
   const fname = fileSafe(pick.name.replace(/\.html?$/i, '')) + '.html'
-  toast(tt('{service}에 올리는 중…', { service: P.name }), 10000)
+  const msg = tt('{service}에 올리는 중…', { service: P.name })
+  toast(msg, 10000)
+  // 큰 문서는 오래 걸린다: 알림에 올린 비율과 남은 시간을 붙인다(sync-progress.js). 올리는 동안에는 알림이 닫히지 않는다
+  const prog = saveTracker(() => { const b = prog.brief(); toastUpdate(b ? msg + ' ' + b : msg, 10000) })
   try {
     const data = await docOutData(docOut(F.shell || pristineShell(), S.doc)) // 큰 문서는 Blob(core-fileformat.js)
-    return cloudHandle(id, await P.create(fname, data))
-  } catch (e) { toast(cloudErrMsg(e), 5000); return null }
+    return cloudHandle(id, await P.create(fname, data, (sent, total) => prog.progress(sent, total)))
+  } catch (e) { toast(cloudErrMsg(e), 5000); return null } finally { prog.stop() }
 }
 
 // ---- 다시 잇기 띠: 묻기 · 진행 · 실패 (cloud-core.js의 cloudStartup · cloudResume이 띄운다) ----------
@@ -220,23 +234,26 @@ const cloudLocalEditLabel = () => tt('연결 끊고 편집')
 function cloudEditLocally() {
   cloudStop(false)
   cloudDeclined = true; cloudWantEdit = false
-  if (F.handle?.cloud) disconnect(true)
+  const wasOn = !!F.handle?.cloud // 이어져 있었으면 화면은 클라우드의 최신 내용, 아니면 이 파일에 든 (예전일 수 있는) 내용이다
+  if (wasOn) disconnect(true)
   else cloudForget()
   cloudBarHide()
   setMode('edit')
   if (dirty()) scheduleDraft()
-  toast(tt('연결 없이 편집하면 변경은 이 브라우저에 임시로 보관됩니다. 나중에 연결하거나 Ctrl+S로 새 파일을 내려받아 저장하세요.'), 6000)
+  toast(wasOn ? tt('연결 없이 편집하면 변경은 이 브라우저에 임시로 보관됩니다. 나중에 연결하거나 Ctrl+S로 새 파일을 내려받아 저장하세요.')
+    : tt('이 파일에 든 내용으로 편집합니다. 클라우드에 저장한 최신 변경은 들어 있지 않을 수 있습니다. 변경은 이 브라우저에 임시로 보관되니 Ctrl+S로 저장하세요.'), 7000)
 }
 const cloudLocalEditButton = () => h('button', { class: 'cl-bar-local', onclick: cloudEditLocally }, cloudLocalEditLabel())
 /** 열 때 묻기: 이 파일이 이어 둔 클라우드 파일에 지금 이을까? */
 function cloudAskBar(link) {
   const auto = h('input', { type: 'checkbox', class: 'cl-bar-auto' })
   showBanner('cloud-ask', [h('span', { class: 'cl-bar-ic' }, svgIcon('cloud')),
-    h('span', { class: 'grow' }, ttParts('이 파일은 {target}에 이어져 있습니다. 연결하면 화면이 클라우드의 최신 내용으로 바뀌고, 편집 내용이 실시간으로 저장됩니다.', { target: h('b', null, cloudTarget(link)) })),
+    // 연결된 동안은 클라우드에만 썼으므로 이 파일의 내용은 예전 것일 수 있다: 지금 화면이 무엇인지 밝힌다
+    h('span', { class: 'grow' }, ttParts('이 파일은 {target}에 이어져 있습니다. 편집 내용은 클라우드에만 저장되므로 지금 보이는 내용은 최신이 아닐 수 있습니다. 연결하면 최신 내용으로 바뀝니다.', { target: h('b', null, cloudTarget(link)) })),
     h('label', { class: 'cl-bar-check' }, auto, tt('다음부터 묻지 않고 연결')),
     h('button', { onclick: () => {
       cloudBarHide(); cloudDeclined = true; cloudWantEdit = false
-      toast(tt('클라우드에 연결하지 않고 이 파일의 내용을 보여 줍니다. ✏️ 편집을 누르면 연결할지 고를 수 있습니다.'), 4500)
+      toast(tt('클라우드에 연결하지 않고 이 파일에 든 내용을 보여 줍니다(최신이 아닐 수 있습니다). ✏️ 편집을 누르면 연결할지 고를 수 있습니다.'), 5000)
     } }, tt('나중에')),
     cloudLocalEditButton(),
     h('button', { class: 'primary', onclick: () => { void cloudResume(true, auto.checked ? { setAuto: true } : {}) } }, tt('연결'))])
@@ -266,8 +283,15 @@ function cloudMenuItem() {
   if (!F.handle || !F.handle.cloud) return null
   return { label: tt('클라우드 연결 끊기'), icon: 'cloud-off', hint: handleLabel(F.handle), action: () => {
     disconnect(true)
-    toast(tt('클라우드 연결을 끊었습니다. 이후 편집 내용은 이 브라우저에 임시로 보관됩니다'), 4000)
+    // 화면에는 클라우드의 최신 내용이 있지만 이 HTML 파일은 연결하기 전 그대로다. 끊으면 이어 둔 것도 잊으므로 다시 열면 예전 내용만 보인다
+    if (window.offidiaMobile) toast(tt('클라우드 연결을 끊었습니다. 이후 편집 내용은 이 브라우저에 임시로 보관됩니다'), 4000)
+    else toastAction(tt('클라우드 연결을 끊었습니다. 이 HTML 파일에는 클라우드에 저장한 변경이 들어 있지 않으니, 남기려면 저장하세요.'), tt('저장…'), () => void saveNow(), 9000)
   } }
+}
+/** 연결 메뉴의 클라우드 항목 끝: 이 HTML 파일에는 저장되지 않는다는 머리와, 지금(최신) 내용을 새 파일로 내려받기 */
+function cloudCopyMenuItems() {
+  if (!F.handle || !F.handle.cloud || window.offidiaMobile) return []
+  return [{ section: tt('이 HTML 파일에는 저장되지 않습니다') }, { label: tt('사본 다운로드'), icon: 'save', hint: tt('지금 내용이 담긴 새 HTML 파일'), action: downloadCopy }]
 }
 /** 이어 둔 클라우드 파일이 있을 때: 열 때 묻지 않고 바로 잇기(켜고 끄기) */
 function cloudAutoMenuItem() {

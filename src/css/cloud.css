@@ -32,6 +32,11 @@
 .cl-field input.cl-key,.cl-code-in{font-family:var(--mono);font-size:13px}
 .cl-code-in{margin-top:6px}
 .cl-err,.cl-wait.err{color:var(--danger)!important}
+/* 연결하면 이 HTML 파일에는 저장되지 않는다는 알림(cloudLocalNote) */
+.cl-local{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:8px;background:color-mix(in srgb,var(--warn) 10%,transparent);border:1px solid color-mix(in srgb,var(--warn) 28%,transparent)}
+.cl-local>.icn{flex:none;width:16px;height:16px;margin-top:2px;color:var(--warn)}
+.cl-local b{display:block;font-size:13.5px;color:var(--fg)}
+.cl-local p{margin:3px 0 0;font-size:13px;line-height:1.55;color:var(--muted)}
 .modal .cl-keyerr{margin:0;padding:8px 10px;border-radius:8px;background:color-mix(in srgb,var(--danger) 9%,transparent);font-size:13px;line-height:1.55}
 .modal .cl-wait{margin:0;font-size:13px}
 .cl-codebox{display:flex;align-items:center;gap:10px;margin-top:8px}

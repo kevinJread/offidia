@@ -280,10 +280,10 @@ function connectCloudAction(primary = false) {
   const link = cloudLink()
   return { label: link ? tt('{service}에 다시 연결', { service: CLOUD[link.p].name }) : tt('클라우드…'), value: 'cloud', primary }
 }
-/** 연결 안내의 한 줄: 이어 둔 클라우드 파일이 있으면 어디인지, 다시 이으면 무슨 일이 일어나는지. 없으면 null */
+/** 연결 안내의 한 줄: 이어 둔 클라우드 파일이 있으면 어디인지, 이 파일의 내용은 예전 것일 수 있다는 것(편집은 클라우드에만 저장됐다), 다시 이으면 무슨 일이 일어나는지. 없으면 null */
 function connectCloudNote() {
   const link = cloudLink()
-  return link ? h('p', { class: 'sc-lead sc-cloud' }, ttParts('이 파일은 {target}에 이어져 있습니다. 다시 연결하면 화면이 클라우드의 최신 내용으로 바뀝니다.', { target: h('b', null, cloudTarget(link)) })) : null
+  return link ? h('p', { class: 'sc-lead sc-cloud' }, ttParts('이 파일은 {target}에 이어져 있습니다. 편집 내용은 클라우드에만 저장되므로 지금 보이는 이 파일의 내용은 최신이 아닐 수 있습니다. 다시 연결하면 화면이 클라우드의 최신 내용으로 바뀝니다.', { target: h('b', null, cloudTarget(link)) })) : null
 }
 /** 연결 안내에서 클라우드를 골랐다: 이어 둔 파일이 있으면 다시 잇고(띠에 진행 상황과 [중단]), 없으면 클라우드 연결 대화상자. true 연결됨 · null 못 이음 · 중단 · 취소 */
 async function connectCloud() {

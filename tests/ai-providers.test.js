@@ -1,5 +1,5 @@
 // AI 프로바이더 설정: ⋯ 메뉴 › 설정 › AI 프로바이더. OpenAI · OpenRouter 키와 기본 모델을 이 브라우저(localStorage)에만 저장하고
-// 문서 · 저장 파일에는 넣지 않는다. 연결 확인은 프로바이더 주소를 가로채 가짜 응답으로 본다(네트워크를 쓰지 않는다).
+// 문서 · 저장 파일에는 넣지 않는다(로컬 모델 칸은 ai-local.test.js). 연결 확인은 프로바이더 주소를 가로채 가짜 응답으로 본다(네트워크를 쓰지 않는다).
 const H = require('./lib/harness'), { ok, eq } = H
 const OPENAI_KEY = 'sk-test-openai-1234567890abcd'
 const OR_KEY = 'sk-or-v1-test-openrouter-wxyz'
@@ -51,8 +51,8 @@ const LS = 'offidia:ai-providers'
 
   // ---- 대화상자 ----
   await openDialog()
-  eq('dialog: two provider sections', await page.evaluate(() => [...document.querySelectorAll('.ai-prov')].map((e) => e.dataset.provider)), ['openai', 'openrouter'])
-  eq('dialog: key inputs are password fields', await page.evaluate(() => [...document.querySelectorAll('.ai-key')].map((e) => e.type)), ['password', 'password'])
+  eq('dialog: provider sections (cloud two + local)', await page.evaluate(() => [...document.querySelectorAll('.ai-prov')].map((e) => e.dataset.provider)), ['openai', 'openrouter', 'local'])
+  eq('dialog: key inputs are password fields', await page.evaluate(() => [...document.querySelectorAll('.ai-key')].map((e) => e.type)), ['password', 'password', 'password'])
   ok(await page.evaluate(() => document.activeElement && document.activeElement.matches('.ai-prov[data-provider="openai"] .ai-key')), 'dialog: focus starts in the first empty key field')
   ok(await page.evaluate(() => [...document.querySelectorAll('.ai-verify')].every((b) => b.disabled)), 'dialog: verify is disabled without a key')
   const links = await page.evaluate(() => [...document.querySelectorAll('.ai-link')].map((a) => [a.href, a.target, a.rel]))
@@ -132,7 +132,7 @@ const LS = 'offidia:ai-providers'
 
   // 다시 열면 저장된 값
   await openDialog()
-  eq('reopen: saved values restored', await page.evaluate(() => [...document.querySelectorAll('.ai-prov')].map((s) => [s.querySelector('.ai-key').value, s.querySelector('.ai-model').value])), [[OPENAI_KEY, 'gpt-a'], [OR_KEY, '']])
+  eq('reopen: saved values restored', await page.evaluate(() => [...document.querySelectorAll('.ai-prov')].map((s) => [s.querySelector('.ai-key').value, s.querySelector('.ai-model').value])), [[OPENAI_KEY, 'gpt-a'], [OR_KEY, ''], ['', '']])
   eq('reopen: active provider restored', await page.inputValue('.ai-active'), 'openrouter')
   ok(/저장된 키 …abcd/.test(await page.locator(`${sec('openai')} .ai-state`).textContent()), 'reopen: state shows the saved key tail')
 
@@ -153,14 +153,14 @@ const LS = 'offidia:ai-providers'
 
   // 망가진 저장 값도 견딘다
   await page.evaluate((k) => localStorage.setItem(k, '{"active":"nope","openai":{"key":42},"openrouter":"x"}'), LS)
-  eq('robust: malformed storage reads as empty', await ev('aiSettings()'), { active: '', openai: { key: '', model: '' }, openrouter: { key: '', model: '' } })
+  eq('robust: malformed storage reads as empty', await ev('aiSettings()'), { active: '', openai: { key: '', model: '' }, openrouter: { key: '', model: '' }, local: { key: '', model: '', base: '' } })
   await page.evaluate((k) => localStorage.removeItem(k), LS)
 
   // 보기 모드에서도 열린다(이 브라우저 설정)
   await page.evaluate(() => window.offidia.setMode('view'))
   await page.waitForSelector('body:not(.editing)')
   await openDialog()
-  ok((await n('.ai-prov')) === 2, 'view mode: dialog opens')
+  ok((await n('.ai-prov')) === 3, 'view mode: dialog opens')
   await page.keyboard.press('Escape')
   ok(!errs.length, 'no console errors (light)', errs.slice(0, 5))
 

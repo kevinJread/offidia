@@ -14,6 +14,7 @@ function findCell(dbId, rowId, propId, inProps) {
   return null
 }
 function bindDbExtras() {
+  document.addEventListener('contextmenu', onRowContextMenu) // 어느 보기든 행 오른쪽 클릭 → 행 메뉴
   document.addEventListener('pointerdown', (e) => {
     const r = e.target.closest && e.target.closest('.db')
     if (r) lastDbRoot = { db: r.dataset.db, lk: r.dataset.lk || '', inPage: ui.page.contains(r) }
@@ -79,4 +80,5 @@ function bindDbEvents() {
   ui.scroller.addEventListener('scroll', () => closePop(), { passive: true })
   window.addEventListener('resize', () => closePop())
   bindDbExtras()
+  bindCellSel()
 }
