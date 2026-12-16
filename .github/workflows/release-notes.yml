@@ -11,6 +11,12 @@ name: Release notes
 on:
   release:
     types: [published]
+  workflow_call: # Publish release (publish.yml) calls this after it creates a release, since a GITHUB_TOKEN release fires no release event
+    inputs:
+      tag:
+        description: Release tag to rewrite the notes for (e.g. v1.4.41)
+        required: true
+        type: string
   workflow_dispatch:
     inputs:
       tag:

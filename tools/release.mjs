@@ -203,6 +203,8 @@ const create = run(GH, ['release', 'create', tag, built, '--repo', repo, '--veri
   ...(prerelease ? ['--prerelease'] : [])], { allowFail: true })
 if (!create.ok) die(`릴리즈를 만들지 못했습니다: ${create.err}\n  태그는 올라가 있으니 다시 실행하면 릴리즈만 만듭니다.`)
 say(`  ${create.out}`)
+// GitHub Actions: hand the tag to the next job (publish.yml calls release-notes.yml with it to write English notes)
+if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `tag=${tag}\n`)
 say(`\n완료: offidia ${version} 을(를) 올렸습니다.`)
 say(`  앱이 받을 파일: https://raw.githubusercontent.com/${repo}/${tag}/ophidian.html`)
 say(`  릴리즈 노트: GitHub Actions(Release notes)가 곧 OpenAI 로 쓴 영어 노트로 바꿉니다 → https://github.com/${repo}/actions`)
