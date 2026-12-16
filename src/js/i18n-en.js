@@ -833,6 +833,8 @@ I18N.en = {
   'AI 프로바이더 설정에서 모델 이름을 확인하세요': 'Check the model name in AI provider settings',
   '프로바이더가 오류를 돌려주었습니다': 'The provider returned an error',
   '응답을 읽지 못했습니다': "Couldn't read the response",
+  '모델이 이 요청을 거절했습니다': 'The model declined this request',
+  '응답이 최대 길이에서 잘렸습니다': 'The response was cut off at the maximum length',
   '열린 페이지가 없습니다': 'No page is open',
   '편집 모드에서 페이지에 추가할 수 있습니다': 'Switch to edit mode to add to the page',
   '데이터베이스 페이지에는 추가할 수 없습니다': "Can't add to a database page",
@@ -1418,8 +1420,8 @@ I18N.en = {
   '이 행 열기': 'Open this row',
 
   // db-view-table.js
-  '끌어서 너비 조절\n더블클릭해서 내용에 맞추기': 'Drag to resize\nDouble-click to fit contents',
   '눌러서 속성 편집': 'Click to edit property',
+  '끌어서 너비 조절\n더블클릭해서 내용에 맞추기': 'Drag to resize\nDouble-click to fit contents',
   '속성 추가': 'Add property',
   '페이지로 열기': 'Open as page',
   '조건에 맞는 행이 없습니다': 'No matching rows',
@@ -2408,7 +2410,7 @@ I18N.en = {
   '{service}에 올리는 중…': 'Uploading to {service}…',
   '연결 끊고 편집': 'Disconnect and edit',
   '이 파일에 든 내용으로 편집합니다. 클라우드에 저장한 최신 변경은 들어 있지 않을 수 있습니다. 변경은 이 브라우저에 임시로 보관되니 Ctrl+S로 저장하세요.': 'Editing the content stored in this file. It may not include the latest changes saved to the cloud. Changes are kept in this browser for now; press Ctrl+S to save them.',
-  '이 파일은 {target}에 이어져 있습니다. 편집 내용은 클라우드에만 저장되므로 지금 보이는 내용은 최신이 아닐 수 있습니다. 연결하면 최신 내용으로 바뀝니다.': "This file is linked to {target}. Edits are saved only to the cloud, so what you see now may be out of date. Connecting loads the latest content.",
+  '이 파일은 {target}에 이어져 있습니다. 편집 내용은 클라우드에만 저장되므로 지금 보이는 내용은 최신이 아닐 수 있습니다. 연결하면 최신 내용으로 바뀝니다.': 'This file is linked to {target}. Edits are saved only to the cloud, so what you see now may be out of date. Connecting loads the latest content.',
   '다음부터 묻지 않고 연결': 'Connect without asking next time',
   '클라우드에 연결하지 않고 이 파일에 든 내용을 보여 줍니다(최신이 아닐 수 있습니다). ✏️ 편집을 누르면 연결할지 고를 수 있습니다.': 'Showing the content stored in this file without connecting to the cloud (it may be out of date). Press ✏️ Edit to choose whether to connect.',
   '최신 내용 내려받기 · {size}': 'Downloading latest content · {size}',

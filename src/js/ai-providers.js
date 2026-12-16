@@ -1,18 +1,20 @@
-// ---- AI 프로바이더: OpenAI · OpenRouter API 키, 로컬 모델(Ollama · LM Studio) -------------------
+// ---- AI 프로바이더: OpenAI · OpenRouter · Anthropic(Claude) API 키, 로컬 모델(Ollama · LM Studio) -------------------
 // AI 기능이 부를 프로바이더, API 키, 기본 모델을 정한다(⋯ 메뉴 › 설정 › AI 프로바이더).
 // 키는 비밀이라 문서(이 HTML 파일의 #offidia-doc)에는 넣지 않고 이 브라우저의 localStorage에만 둔다.
 // 그래서 파일을 저장 · 내보내기 · 사본 다운로드 · 공유해도 키는 따라가지 않는다(테마 설정과 같은 자리).
-// 저장 모양: { active: 'openai'|'openrouter'|'local', openai: { key, model }, openrouter: { key, model }, local: { base, key, model } } (빈 값은 빼고 적는다)
-// 모두 OpenAI 호환 API(…/chat/completions, …/models)여서 주소(base)만 다르다. 로컬 모델은 이 컴퓨터에서 도는 서버
+// 저장 모양: { active: 'openai'|'openrouter'|'anthropic'|'local', openai: { key, model }, openrouter: { key, model }, anthropic: { key, model }, local: { base, key, model } } (빈 값은 빼고 적는다)
+// Anthropic은 자체 Messages API(…/messages, 키는 x-api-key 머리글)를 쓰고, 나머지는 OpenAI 호환 API(…/chat/completions, …/models)여서 주소(base)만 다르다. 로컬 모델은 이 컴퓨터에서 도는 서버
 // (Ollama · LM Studio · llama.cpp · vLLM …)라 주소를 사용자가 정하고 키는 있을 때만 보낸다. 글이 이 컴퓨터 밖으로 나가지 않는다.
 // 다른 기능은 aiProvider()로 지금 쓸 설정을, aiHeaders()로 요청 머리글을 얻는다.
 const AI_KEY = 'offidia:ai-providers'
 const AI_PROVIDERS = {
   openai: { name: 'OpenAI', base: 'https://api.openai.com/v1', keyUrl: 'https://platform.openai.com/api-keys', keyHint: 'sk-…' },
   openrouter: { name: 'OpenRouter', base: 'https://openrouter.ai/api/v1', keyUrl: 'https://openrouter.ai/settings/keys', keyHint: 'sk-or-…' },
+  anthropic: { name: 'Anthropic', base: 'https://api.anthropic.com/v1', keyUrl: 'https://platform.claude.com/settings/keys', keyHint: 'sk-ant-…' },
   local: { name: tt('로컬 모델'), base: '', local: true, keyHint: '' },
 }
 const AI_IDS = Object.keys(AI_PROVIDERS)
+const AI_ANTHROPIC_VERSION = '2026-10-21' // anthropic-version 머리글
 const AI_TIMEOUT = 15000
 const AI_LOCAL_TIMEOUT = 180000 // 로컬 서버는 첫 요청 때 모델을 메모리에 올리느라 오래 걸린다
 // 로컬 서버 주소 바로 넣기(둘 다 기본 포트)
@@ -70,8 +72,11 @@ function aiProvider(id) {
   }
   return null
 }
-/** 프로바이더 요청 머리글(키가 없으면 Authorization은 뺀다 — 로컬 서버) */
+/** 프로바이더 요청 머리글(키가 없으면 Authorization은 뺀다 — 로컬 서버). Anthropic은 x-api-key와 버전 머리글을 쓰고,
+ *  브라우저에서 바로 부르려면 anthropic-dangerous-direct-browser-access를 붙여야 CORS를 열어 준다(키는 사용자 자신의 것) */
 function aiHeaders(p, json = true) {
+  if (p.id === 'anthropic') return { ...(p.key ? { 'x-api-key': p.key } : null), 'anthropic-version': AI_ANTHROPIC_VERSION,
+    'anthropic-dangerous-direct-browser-access': 'true', ...(json ? { 'Content-Type': 'application/json' } : null) }
   return { ...(p.key ? { Authorization: 'Bearer ' + p.key } : null), ...(json ? { 'Content-Type': 'application/json' } : null) }
 }
 /** 키 끝 네 자리만 보인다 */
@@ -86,8 +91,8 @@ function aiKeyWarn(id, key) {
   if (!key) return ''
   if (/\s/.test(key)) return tt('키 가운데에 빈칸이 있습니다')
   if (aiIsLocal(id)) return ''
-  if (id === 'openai' && key.startsWith('sk-or-')) return tt('{name} 키처럼 보입니다', { name: 'OpenRouter' })
-  if (id === 'openrouter' && key.startsWith('sk-') && !key.startsWith('sk-or-')) return tt('{name} 키처럼 보입니다', { name: 'OpenAI' })
+  const from = key.startsWith('sk-or-') ? 'openrouter' : key.startsWith('sk-ant-') ? 'anthropic' : key.startsWith('sk-') ? 'openai' : ''
+  if (from && from !== id) return tt('{name} 키처럼 보입니다', { name: AI_PROVIDERS[from].name })
   return ''
 }
 
@@ -175,7 +180,7 @@ async function aiVerify(id, key, base = '') {
       if (!res.ok) return { ok: false, msg: aiErrorText(res) }
       return { ok: true, msg: tt('연결됨') + ' · ' + (res.ids.length ? counts(res.ids) : tt('서버에 모델이 없습니다')) }
     }
-    if (id === 'openai') {
+    if (id === 'openai' || id === 'anthropic') {
       const res = await aiFetchModels(id, key)
       if (!res.ok) return { ok: false, msg: aiErrorText(res) }
       return { ok: true, msg: tt('연결됨') + ' · ' + counts(res.ids) }
@@ -232,7 +237,7 @@ function aiModelCache(id, base = '') {
 async function aiFetchModels(id, key, base = '') {
   const p = AI_PROVIDERS[id], local = aiIsLocal(id)
   if (local) base = aiLocalBase(base)
-  const res = await aiFetchJson((local ? base : p.base) + '/models', id !== 'openrouter' ? { headers: aiHeaders({ key }, false) } : {})
+  const res = await aiFetchJson((local ? base : p.base) + '/models' + (id === 'anthropic' ? '?limit=1000' : ''), id !== 'openrouter' ? { headers: aiHeaders({ id, key }, false) } : {})
   if (!res.ok) return { ...res, ids: [] }
   const list = res.data && Array.isArray(res.data.data) ? res.data.data.filter((m) => isObj(m) && typeof m.id === 'string' && m.id) : []
   const ids = list.map((m) => m.id).sort()
@@ -303,6 +308,7 @@ function aiToolSupport(id, model) {
     if (c) for (const m of [model, model + ':latest']) for (const k of ['tools', 'notools', 'nochat']) if (c[k].includes(m)) return { tools: k === 'tools' ? 'yes' : k === 'notools' ? 'no' : 'nochat', from: 'list' }
     return { tools: '', from: '' }
   }
+  if (id === 'anthropic') return /^claude-/i.test(model) ? { tools: 'yes', from: 'name' } : { tools: '', from: '' } // Claude 모델은 모두 도구를 쓴다
   const g = aiGuessOpenAi(model)
   return { tools: g, from: g ? 'name' : '' }
 }
@@ -328,15 +334,17 @@ async function aiProbeTools(id, key, model, base = '') {
   // 속성이 빈 객체 스키마를 받지 않는 프로바이더가 있어 선택 인자 하나를 둔다
   const fn = { name: 'ping', description: 'Checks that tool calling works.', parameters: { type: 'object', properties: { note: { type: 'string', description: 'Optional.' } } } }
   const learn = (tools, msg) => { aiLearnTools(id, model, tools); return { tools, msg } }
-  let api = id === 'openai' ? 'responses' : 'chat'
+  let api = id === 'openai' ? 'responses' : id === 'anthropic' ? 'messages' : 'chat'
   const body = (stream) => JSON.stringify(api === 'responses'
     ? { model, stream, store: false, input: 'Call the ping tool.', tools: [{ type: 'function', ...fn }] }
+    : api === 'messages' ? { model, stream, max_tokens: 256, messages: [{ role: 'user', content: 'Call the ping tool.' }], tools: [{ name: fn.name, description: fn.description, input_schema: fn.parameters }] }
     : { model, stream, messages: [{ role: 'user', content: 'Call the ping tool.' }], tools: [{ type: 'function', function: fn }] })
+  const path = { responses: '/responses', messages: '/messages', chat: '/chat/completions' }
   for (let stream = true, tries = 0; tries < 3; tries++) {
     const ctl = typeof AbortController === 'function' ? new AbortController() : null
     const timer = ctl && setTimeout(() => ctl.abort(), local ? AI_LOCAL_TIMEOUT : stream ? AI_TIMEOUT : 4 * AI_TIMEOUT)
     try {
-      const r = await fetch((local ? base : p.base) + (api === 'responses' ? '/responses' : '/chat/completions'), { method: 'POST', headers: aiHeaders({ key }), credentials: 'omit', referrerPolicy: 'no-referrer',
+      const r = await fetch((local ? base : p.base) + path[api], { method: 'POST', headers: aiHeaders({ id, key }), credentials: 'omit', referrerPolicy: 'no-referrer',
         signal: ctl ? ctl.signal : undefined, body: body(stream) })
       if (r.ok) { if (ctl) ctl.abort(); return learn('yes', tt('{model}은(는) 도구를 씁니다', { model })) }
       let data = null
