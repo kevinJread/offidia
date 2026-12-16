@@ -96,7 +96,7 @@ function tblControls(b, wrap, table) {
   rh.addEventListener('pointerdown', (e) => tblHandleDown(e, id, 'row', cur, table, rh))
   ch.addEventListener('pointerdown', (e) => tblHandleDown(e, id, 'col', cur, table, ch))
   // 열 너비(노션처럼): 칸의 오른쪽 경계에 마우스를 대면 세로 선이 뜨고, 끌면 그 열의 너비가 바뀐다
-  const rz = h('div', { class: 'tbl-rz', hidden: true })
+  const rz = h('div', { class: 'tbl-rz', title: tt('끌어서 너비 조절\n더블클릭해서 내용에 맞추기'), hidden: true })
   let rzCol = -1
   const rzAt = (x) => {
     const cell = table.rows[0] && table.rows[0].cells[x]
@@ -114,6 +114,7 @@ function tblControls(b, wrap, table) {
   })
   wrap.addEventListener('mouseleave', () => { if (!tblDragging) rz.hidden = true })
   rz.addEventListener('pointerdown', (e) => tblResizeDown(e, id, rzCol, table, () => rzAt(rzCol)))
+  rz.addEventListener('dblclick', (e) => { e.preventDefault(); tblFitCol(id, rzCol, table) })
   wrap.append(rh, ch, rz, tblAddBar(id, table, 'col'), tblAddBar(id, table, 'row'), tblAddBar(id, table, 'both'))
 }
 /** 열 경계 끌기: 끄는 동안은 그 열의 칸들만 넓히고 좁히고, 놓으면 colW에 적는다(실행 취소 한 번). Esc는 취소. */
@@ -151,6 +152,30 @@ function tblResizeDown(e, id, x, table, follow) {
   window.addEventListener('pointerup', up)
   window.addEventListener('pointercancel', cancel)
   window.addEventListener('keydown', esc, true)
+}
+/** 열 경계 더블클릭: 그 열을 가장 긴 줄에 맞춘다(엑셀처럼, 끌기와 같은 60~1200px). 빈 열은 저절로(colW null)로 되돌린다.
+ *  칸의 글 상자(.txt)를 잠시 max-content로 풀어 줄바꿈 없는 너비를 잰다. */
+function tblFitCol(id, x, table) {
+  if (x < 0) return
+  const boxes = Array.from(table.rows, (r) => r.cells[x] && r.cells[x].querySelector('.txt')).filter(Boolean)
+  if (!boxes.length) return
+  const cell = boxes[0].parentElement, from = cell.getBoundingClientRect().width
+  const frame = from - boxes[0].getBoundingClientRect().width // 칸 테두리 몫
+  const orig = boxes.map((t) => t.style.width)
+  for (const t of boxes) t.style.width = 'max-content'
+  const need = boxes.reduce((m, t) => Math.max(m, t.getBoundingClientRect().width), 0)
+  boxes.forEach((t, i) => { t.style.width = orig[i] })
+  const b = blockById(id)
+  if (!b || !b.rows[0] || !(x < b.rows[0].length)) return
+  const w = b.rows.every((r) => tblEmpty(r[x])) ? null : Math.round(Math.max(TBL_MIN_W, Math.min(TBL_MAX_W, Math.ceil(need + frame))))
+  if (((b.colW && b.colW[x]) || null) === w) return
+  moStill(() => tblEdit(id, (t) => { const cw = t.colW || (t.colW = t.rows[0].map(() => null)); cw[x] = w }))
+  // 다시 그린 표에서 그 열의 칸들이 이전 너비에서 새 너비로(저절로 돌아간 열은 그려진 너비로) 늘거나 준다.
+  // 줄이 펴지며 표가 낮아지는 만큼 아래 블록은 매 프레임 따라 올라온다(moStill로 자리 옮김을 겹치지 않는다)
+  for (const t of document.querySelectorAll(`.blk[data-id="${CSS.escape(id)}"] .tbl`)) {
+    const cells = Array.from(t.rows, (r) => r.cells[x]).filter(Boolean)
+    if (cells.length) moColWidth(cells, from, cells[0].getBoundingClientRect().width, { props: ['width', 'minWidth', 'maxWidth'] })
+  }
 }
 // ---- ＋ 막대(노션처럼): 누르면 하나 더하고, 끌면 끈 만큼 열 · 행을 더하거나 끝의 빈 열 · 행을 지운다 ------------------
 // 끄는 동안은 화면의 표만 늘리고 줄여 보여 주고(빈 칸을 붙이고, 지울 것은 숨긴다), 놓을 때 모델을 한 번에 고친다(실행 취소 한 번).

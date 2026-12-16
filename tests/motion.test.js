@@ -20,6 +20,14 @@ const DOC = {
     { id: 'r1', title: '행', parent: 'db1', props: {}, blocks: [] },
   ],
 }
+// 열 맞춤(경계 더블클릭)용: 긴 글이 든 단순 표와 짧은 제목의 데이터베이스 표
+const COLS = { format: 'offidia/notes', version: 1, title: '열', home: 'c', pages: [
+  { id: 'c', title: '열', parent: null, blocks: [{ id: 'ct', type: 'table', rows: [['짧음', 'x'], ['이 칸에는 꽤 긴 글이 들어 있어서 기본 너비로는 여러 줄로 접힌다', 'y']] }, { id: 'cd', type: 'database', db: 'cdb' }] },
+  { id: 'cdb', title: '표', parent: 'c', blocks: [], db: { props: [{ id: 'title', name: '이름', type: 'title' }], views: [{ id: 'cv', name: '표', type: 'table' }] } },
+  { id: 'cr', title: '행', parent: 'cdb', props: {}, blocks: [] },
+] }
+/** 요소마다 너비를 움직이는 애니메이션의 [처음, 끝] 너비 */
+const widthAnims = (ev, sel) => ev((s) => Array.from(document.querySelectorAll(s), (el) => el.getAnimations().filter((a) => a.effect && a.effect.getKeyframes().some((k) => k.width)).map((a) => a.effect.getKeyframes().map((k) => k.width))), sel)
 
 ;(async () => {
   const browser = await chromium.launch()
@@ -286,6 +294,27 @@ const DOC = {
   ok(await ev(() => { const c = document.querySelector('.page-cover'); return !c.hidden && c.getAnimations().length > 0 }), '커버 제거: 접히는 동안은 그려 둔다')
   await sleep(600)
   ok(await ev(() => document.querySelector('.page-cover').hidden), '커버 제거: 다 접힌 뒤 숨김')
+
+  // --- 열 경계 더블클릭 맞춤: 다시 그린 뒤 그 열의 칸들이 이전 너비에서 새 너비로 늘거나 준다
+  await ev((d) => { window.offidia.loadDoc(d); location.hash = '#p/c' }, COLS)
+  await sleep(500)
+  {
+    const rz = await (await page.$('.db-th[data-prop="title"] .rz')).boundingBox()
+    await page.mouse.dblclick(rz.x + 4, rz.y + 10); await sleep(20)
+    const a = await widthAnims(ev, '.db[data-db="cdb"] :is(.db-th, .db-td)[data-prop="title"]')
+    ok(a.length === 2 && a.every((x) => x.length === 1 && x[0][0] === '260px' && parseFloat(x[0][1]) < 260), '열 맞춤(데이터베이스 표): 머리글과 칸이 260px에서 함께 준다', a)
+    await sleep(400)
+    const c = await (await page.$('.blk[data-id="ct"] .tbl tr:first-child > :first-child')).boundingBox()
+    await page.mouse.move(c.x + c.width / 2, c.y + 5); await page.mouse.move(c.x + c.width - 1, c.y + 5)
+    const tz = await (await page.$('.tbl-rz')).boundingBox()
+    await page.mouse.dblclick(tz.x + tz.width / 2, tz.y + 10); await sleep(20)
+    const t = await widthAnims(ev, '.blk[data-id="ct"] .tbl tr > :first-child')
+    const k = await ev(() => document.querySelector('.blk[data-id="ct"] .tbl td').getAnimations().map((x) => x.effect.getKeyframes()[1]).find((f) => f.width))
+    ok(t.length === 2 && t.every((x) => x.length === 1 && parseFloat(x[0][0]) < parseFloat(x[0][1])) && k && k.minWidth === k.width && k.maxWidth === k.width, '열 맞춤(단순 표): 그 열의 칸이 함께(최소 · 최대 너비도) 넓어진다', { t, k })
+    // 아래 블록은 자리 옮김(미끄러짐) 없이 낮아지는 표를 따라 올라온다 — 겹치면 먼저 내려갔다 올라온다
+    ok(await ev(() => document.querySelector('.blk[data-id="cd"]').getAnimations().length === 0), '열 맞춤: 아래 블록은 따로 미끄러지지 않고 표를 따라온다')
+    await sleep(400)
+  }
   await ev((d) => { window.offidia.loadDoc(d); location.hash = '#p/a' }, DOC)
   await sleep(500)
 
@@ -342,6 +371,15 @@ const DOC = {
   await page.click('.page-tools button:has-text("댓글 추가")')
   await page.click('.blk[data-id="tg"] .txt'); await sleep(50)
   ok(await ev(() => !document.querySelector('.cm-page') && !document.querySelector('.mo-ghost')), '움직임 줄이기: 댓글 칸은 사본 없이 닫힌다')
+  await ev((d) => { window.offidia.loadDoc(d); location.hash = '#p/c' }, COLS)
+  await sleep(300)
+  {
+    const rz = await (await page.$('.db-th[data-prop="title"] .rz')).boundingBox()
+    await page.mouse.dblclick(rz.x + 4, rz.y + 10); await sleep(20)
+    const fit = await ev(() => window.offidia.doc().pages.find((p) => p.id === 'cdb').db.views[0].widths.title)
+    const a = await widthAnims(ev, '.db[data-db="cdb"] :is(.db-th, .db-td, .db-tf)')
+    ok(fit > 0 && fit < 260 && a.every((x) => !x.length), '움직임 줄이기: 열 맞춤은 너비만 곧바로 바뀐다', { fit, a })
+  }
   await page.click('.mode-btn')
   ok(await ev(() => !document.querySelector('.mode-btn .mo-ch')), '움직임 줄이기: 단추 이름은 그냥 바뀜')
   ok(errs.length === 0, '움직임 줄이기: 페이지 오류 없음', errs)

@@ -200,6 +200,7 @@ function bindValueCell(cell, dbId, rowId, propId, { openOnTitle = false } = {}) 
     if (S.mode !== 'edit') { if (p.type === 'title' || openOnTitle) openRow(rowId, cell); return }
     if (rowId === S.pageId && pageLocked()) return
     e.stopPropagation()
+    if (cselBulkClick(cell)) return // 고른 칸(여러 줄)을 다시 누르면 그 열을 한꺼번에
     editCell(dbId, rowId, propId, cell)
   })
 }

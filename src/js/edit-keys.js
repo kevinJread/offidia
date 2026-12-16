@@ -1,6 +1,18 @@
 // ---- 키 처리 -----------------------------------------------------------------
 // Ctrl+Alt+숫자: 노션과 같은 블록 전환 단축키
 const TURN_KEYS = { 0: 'p', 1: 'h1', 2: 'h2', 3: 'h3', 4: 'todo', 5: 'bullet', 6: 'number', 7: 'toggle', 8: 'code' }
+const KEYS_MAC = /Mac|iPhone|iPad/i.test(navigator.platform)
+/** Ctrl+Alt가 글자를 치는 키인가: Windows·Linux는 AltGr를 Ctrl+Alt로 알린다(폴란드어 ń ł ś, 독일어 { [ ] } @ €, 프랑스어 # ~ …).
+ *  그 키는 단축키로 쓰지 않고 글자를 치게 둔다. Mac의 ⌘⌥ · ⌃⌥는 글자를 치지 않는다. */
+function altGrText(e) {
+  if (KEYS_MAC || !e.ctrlKey || !e.altKey || e.metaKey) return false
+  const k = e.key || ''
+  if ([...k].length !== 1 || /^[a-z0-9]$/i.test(k)) return false // 글자가 아니거나(Dead · Process …) 키에 적힌 글자 그대로
+  if (e.getModifierState && e.getModifierState('AltGraph')) return true
+  // AltGraph를 알리지 않는 브라우저: 라틴 글자 · 기호면 AltGr로 친 글자다.
+  // 키릴 · 한글 · 가나 같은 다른 문자는 Ctrl+Alt가 글자를 못 만들어 그 키의 원래 글자가 돌아온 것이다(단축키로 쓴다).
+  return !(/\p{L}/u.test(k) && !/\p{Script=Latin}/u.test(k))
+}
 /** 선택의 끝점(focus)이 편집 영역 안 몇 번째 글자에 있는가. 영역 밖이면 -1. */
 function focusOffset(el) {
   const s = getSelection()
@@ -31,7 +43,7 @@ function onKeydown(e) {
     return
   }
   if (part && (BLOCK_DEFS[b.type] || {}).keydown) return BLOCK_DEFS[b.type].keydown(e, el, b, key)
-  if ((e.ctrlKey || e.metaKey) && e.altKey && /^Digit\d$/.test(e.code)) {
+  if ((e.ctrlKey || e.metaKey) && e.altKey && /^Digit\d$/.test(e.code) && !altGrText(e)) {
     const t = TURN_KEYS[e.code.slice(5)]
     if (t) { e.preventDefault(); turnInto([b.id], t, { focusText: true }) }
     return

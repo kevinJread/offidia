@@ -209,6 +209,9 @@ function fakeGoogle() {
   await page.waitForSelector('.modal')
   if (!(await page.$('.modal.cl-modal'))) await page.click('.modal .acts button:has-text("클라우드…")') // 연결 안내(파일 쓰기가 되는 브라우저) → 클라우드
   await page.waitForSelector('.modal.cl-modal')
+  const localNote = await page.evaluate(() => (document.querySelector('.modal .cl-local') || {}).textContent || '')
+  ok(/이 HTML 파일에는 저장되지 않습니다/.test(localNote) && /클라우드의 파일에만 저장/.test(localNote) && /연결하기 전 내용 그대로/.test(localNote), 'dialog: warns that this HTML file is not saved while connected', localNote)
+  eq('dialog: the warning sits right under the intro', await page.evaluate(() => document.querySelector('.modal .cl-form').children[1].className), 'cl-local')
   eq('dialog: provider dropdown lists Dropbox and Google Drive', await page.evaluate(() => [...document.querySelectorAll('.cl-provider option')].map((o) => [o.value, o.textContent])), [['dropbox', 'Dropbox'], ['gdrive', 'Google Drive']])
   eq('dialog: Dropbox selected first', await page.inputValue('.cl-provider'), 'dropbox')
   eq('dialog: only the selected provider pane is shown', await page.evaluate(() => [...document.querySelectorAll('.cl-prov')].map((s) => [s.dataset.provider, s.hidden])), [['dropbox', false], ['gdrive', true]])
@@ -267,6 +270,9 @@ function fakeGoogle() {
   eq('connect: link remembered for this file', await ls('offidia:cloud-link:' + homeId), { p: 'dropbox', id: f.id, name: '내 노트.html', path: '/내 노트.html' })
   eq('connect: app key kept in this browser', await ls('offidia:cloud-apps'), { dropbox: { appKey: APP_KEY } })
   ok(/Dropbox · 내 노트\.html/.test(await page.textContent('.status')), 'status: shows "Dropbox · file name"', await page.textContent('.status'))
+  ok(/Dropbox · 내 노트\.html에 연결했습니다/.test(await toastText()) && /이 HTML 파일이 아니라 클라우드에 저장됩니다/.test(await toastText()), 'connect: toast says edits now go to the cloud, not this HTML file', await toastText())
+  ok(/이 HTML 파일에는 저장되지 않습니다/.test(await page.getAttribute('.status', 'title')), 'status: tooltip says this HTML file is not saved', await page.getAttribute('.status', 'title'))
+  await page.screenshot({ path: H.tmp('shot-cloud-connected-toast.png') })
   await page.waitForTimeout(400); await page.screenshot({ path: H.tmp('shot-cloud-connected.png'), clip: { x: 0, y: 0, width: 1300, height: 60 } })
 
   // ---- 편집 → 실시간 업로드(rev 조건부) ----
@@ -279,6 +285,9 @@ function fakeGoogle() {
   await page.waitForFunction(() => !window.offidia.status().dirty)
   ok(/저장됨/.test(await page.textContent('.status')), 'edit: status returns to 저장됨', await page.textContent('.status'))
   eq('edit: no draft left once uploaded', await ls('offidia:draft:' + homeId), null)
+  // Ctrl+S: 어디에 저장했는지와, 이 HTML 파일에는 저장되지 않는다는 것
+  await page.keyboard.press('Control+s')
+  ok(await until(async () => /Dropbox · 내 노트\.html에 저장했습니다/.test(await toastText()), 3000) && /이 HTML 파일에 저장되지 않습니다/.test(await toastText()), 'ctrl+s: toast names the cloud file and says this HTML file is not saved', await toastText())
 
   // ---- 다른 기기의 수정 → 저절로 반영 ----
   D.change(f, f.content.replace('MARK-ONE', 'MARK-REMOTE'))
@@ -356,6 +365,7 @@ function fakeGoogle() {
   await page.waitForFunction(() => !!window.offidia)
   await page.waitForSelector('.banner[data-kind="cloud-ask"]')
   ok(/Dropbox · 내 노트\.html에 이어져 있습니다/.test(await barText()), 'reload: banner asks before connecting, naming the cloud file', await barText())
+  ok(/클라우드에만 저장되므로 지금 보이는 내용은 최신이 아닐 수 있습니다/.test(await barText()), 'reload: banner says this file\'s own content may be out of date', await barText())
   await page.waitForTimeout(300)
   eq('reload: not connected while asking', (await status()).connected, false)
   eq('reload: no request to the cloud before answering', metaCalls(), m0)
@@ -403,6 +413,7 @@ function fakeGoogle() {
   const linkDlg = await page.evaluate(() => ({ text: document.querySelector('.modal .sc-cloud').textContent, btns: [...document.querySelectorAll('.modal .acts button')].map((b) => b.textContent),
     primary: document.querySelector('.modal .acts button.primary').textContent, focus: document.activeElement.textContent }))
   ok(/Dropbox · 내 노트\.html에 이어져 있습니다/.test(linkDlg.text) && /최신 내용으로 바뀝니다/.test(linkDlg.text), 'edit: dialog names the linked cloud file and what reconnecting does', linkDlg)
+  ok(/최신이 아닐 수 있습니다/.test(linkDlg.text), 'edit: dialog says this file\'s own content may be out of date', linkDlg.text)
   eq('edit: choices are cancel, edit without connecting, reconnect (default)', [linkDlg.btns, linkDlg.primary, linkDlg.focus], [['취소', '연결 없이 편집', 'Dropbox에 다시 연결'], 'Dropbox에 다시 연결', 'Dropbox에 다시 연결'])
   await page.screenshot({ path: H.tmp('shot-cloud-edit-choose.png') })
   await page.waitForTimeout(200)
@@ -444,7 +455,9 @@ function fakeGoogle() {
   eq('doc menu: no connection items once connected', await page.evaluate(() => [...document.querySelectorAll('.menu .item')].filter((e) => /연결/.test(e.textContent)).map((e) => e.textContent)), [])
   await page.keyboard.press('Escape')
   await openConn()
-  eq('status menu: disconnect and auto-connect', await page.evaluate(() => [...document.querySelectorAll('.menu.conn-menu .item .lb')].map((e) => e.firstChild.textContent)), ['클라우드 연결 끊기', '열 때 클라우드에 바로 연결'])
+  eq('status menu: disconnect, auto-connect and download a copy', await page.evaluate(() => [...document.querySelectorAll('.menu.conn-menu .item .lb')].map((e) => e.firstChild.textContent)), ['클라우드 연결 끊기', '열 때 클라우드에 바로 연결', '사본 다운로드'])
+  eq('status menu: "not saved to this HTML file" heads the download item', await page.evaluate(() => { const s = document.querySelector('.menu.conn-menu .sec'); return s && [s.textContent, s.nextElementSibling.textContent.startsWith('사본 다운로드')] }), ['이 HTML 파일에는 저장되지 않습니다', true])
+  await page.waitForTimeout(400); await page.screenshot({ path: H.tmp('shot-cloud-conn-menu.png'), clip: { x: 800, y: 0, width: 500, height: 220 } })
   const autoItem = await page.evaluate(() => { const it = [...document.querySelectorAll('.menu .item')].find((e) => e.textContent.includes('열 때 클라우드에 바로 연결')); return it && it.getAttribute('aria-checked') })
   eq('menu: auto-connect toggle shown, off', autoItem, null)
   await page.click('.menu .item:has-text("열 때 클라우드에 바로 연결")')
@@ -494,6 +507,9 @@ function fakeGoogle() {
   ok(/Dropbox · 내 노트\.html/.test(await page.textContent('.menu .item:has-text("클라우드 연결 끊기")')), 'menu: disconnect item names the file')
   await page.click('.menu .item:has-text("클라우드 연결 끊기")')
   await page.waitForFunction(() => !window.offidia.status().connected)
+  ok(/이 HTML 파일에는 클라우드에 저장한 변경이 들어 있지 않으니/.test(await toastText()), 'disconnect: toast says this HTML file lacks the cloud changes', await toastText())
+  eq('disconnect: toast offers 저장…', await page.evaluate(() => (document.querySelector('.toast .toast-act') || {}).textContent), '저장…')
+  await page.screenshot({ path: H.tmp('shot-cloud-disconnect.png') })
   eq('disconnect: link forgotten', await ls('offidia:cloud-link:' + homeId), null)
   ok(!!(await ls('offidia:cloud-auth:dropbox')), 'disconnect: stays logged in (only the file link is dropped)')
   const reloadLinked = async () => {
@@ -511,6 +527,7 @@ function fakeGoogle() {
   await page.waitForSelector('body.editing')
   eq('edit locally: forgets the link without requesting the cloud file', [await ls('offidia:cloud-link:' + homeId), metaCalls()], [null, m0])
   ok(!(await docStr()).includes('MARK-DRAFT'), 'edit locally: keeps the contents of the open HTML')
+  ok(/클라우드에 저장한 최신 변경은 들어 있지 않을 수 있습니다/.test(await toastText()), 'edit locally: toast says the latest cloud changes may be missing', await toastText())
 
   await reloadLinked()
   D.delay = 500

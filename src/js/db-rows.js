@@ -87,13 +87,35 @@ function moveRowPage(rowId, refId, after) {
   if (j < 0) { pages.splice(i, 0, row); return }
   pages.splice(after ? j + 1 : j, 0, row)
 }
-function rowMenu(rowId, anchor) {
-  openMenu(anchor.getBoundingClientRect(), [
+/** 행 메뉴: 표의 ⋮⋮ 손잡이, 카드·목록 항목의 ⋯ 단추, 행 오른쪽 클릭(어느 보기든)이 연다. rect는 메뉴를 펼칠 자리(없으면 anchor의 자리).
+ *  여러 행을 골라 둔 채 그 가운데 한 행에서 열면 고른 행 전부에 대한 메뉴다(노션과 같다). */
+function rowMenu(rowId, anchor, rect = anchor.getBoundingClientRect()) {
+  if (DBSEL.ids.size > 1 && DBSEL.ids.has(rowId)) { selRowsMenu(rect); return }
+  openMenu(rect, [
     { label: tt('열기'), icon: '◧', action: () => openRow(rowId, anchor) },
     { label: tt('전체 페이지로 열기'), icon: '↗', action: () => { dropPeek(); go(rowId) } },
+    { label: tt('링크 복사'), icon: '🔗', action: () => copyText(pageUrl(rowId), tt('페이지 링크를 복사했습니다')) },
     { label: tt('복제'), icon: '⧉', action: () => duplicateRow(rowId) },
     ...subRowMenu(rowId, anchor),
     { label: tt('삭제'), icon: '🗑', danger: true, action: () => deleteRow(rowId) },
   ], { keyboard: true })
+}
+/** 카드·목록 항목·피드 카드의 ⋯ 단추(편집 모드에서 마우스를 올리면 보인다). 누르면 행 메뉴. */
+function rowMoreBtn(rowId) {
+  return h('button', { class: 'db-more', type: 'button', title: tt('더 보기'), 'aria-label': tt('더 보기'),
+    onpointerdown: (e) => e.stopPropagation(), // 카드 끌기·사각형 선택을 시작하지 않는다
+    onclick: (e) => { e.stopPropagation(); const b = e.currentTarget; rowMenu(rowId, b.closest('[data-row]') || b, b.getBoundingClientRect()) } }, svgIcon('ellipsis'))
+}
+/** 행 오른쪽 클릭: 표의 행·보드 카드·갤러리 카드·목록 항목·피드 카드·캘린더 일정·타임라인 막대와 줄에서 행 메뉴를 연다.
+ *  편집 중인 칸·링크 위에서는 브라우저 메뉴를 그대로 둔다. */
+function onRowContextMenu(e) {
+  const t = e.target instanceof Element ? e.target : null
+  if (S.mode !== 'edit' || !t || t.closest('input, textarea, select, [contenteditable="true"], a[href]')) return
+  const el = t.closest(ROW_EL), root = el && el.closest('.db')
+  if (!root || !pageById(el.dataset.row)) return
+  e.preventDefault()
+  closePop()
+  const x = e.clientX, y = e.clientY
+  rowMenu(el.dataset.row, el, { left: x, top: y, right: x, bottom: y, width: 0, height: 0 })
 }
 

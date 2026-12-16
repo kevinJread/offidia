@@ -7,8 +7,13 @@ const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'TEMPLATE', 'NOSCRIPT', 'META', 'L
   'SVG', 'MATH', 'CANVAS', 'VIDEO', 'AUDIO', 'BUTTON', 'SELECT', 'TEXTAREA', 'INPUT', 'COLGROUP'])
 const LANG_ALIAS = { js: 'javascript', jsx: 'javascript', ts: 'typescript', tsx: 'typescript', py: 'python', sh: 'bash', shell: 'bash', zsh: 'bash',
   'c++': 'cpp', 'c#': 'csharp', cs: 'csharp', yml: 'yaml', md: 'markdown', ps1: 'powershell', plain: '', plaintext: '', text: '', 'plain text': '' }
-const isBlockEl = (n) => n.nodeType === 1 && BLOCK_TAGS.has(n.tagName)
-const hasBlockInside = (n) => n.nodeType === 1 && !!n.querySelector(BLOCK_SEL)
+const isBlockEl = (n) => n.nodeType === 1 && BLOCK_TAGS.has(n.tagName) && !isInlineBox(n)
+// style="display:inline"인 <div>는 글 속의 칸이다(노션은 인라인 코드를 <div class="notion-inline-code-container">로 감싼다)
+const isInlineBox = (n) => n.tagName === 'DIV' && /(^|;)\s*display\s*:\s*inline\s*(;|$)/i.test(n.getAttribute('style') || '') && !n.querySelector(BLOCK_SEL)
+function hasBlockInside(n) {
+  const f = n.nodeType === 1 && n.querySelector(BLOCK_SEL)
+  return !!f && (!isInlineBox(f) || Array.from(n.querySelectorAll(BLOCK_SEL)).some((x) => !isInlineBox(x)))
+}
 const classOf = (el) => (typeof el.className === 'string' ? el.className : '')
 // 노션 팔레트(밝은/어두운 테마)와 가까운 색만 이름으로 옮긴다. 그 밖의 색(검정 글자 등)은 버린다.
 const PALETTE = {
@@ -36,8 +41,10 @@ function nearestColor(v, kind) {
   return best && (kind === 'b' ? best + '_bg' : best)
 }
 function colorOf(el) {
-  const m = classOf(el).match(/(?:highlight|block-color|color|text)-(gray|grey|brown|orange|yellow|green|blue|purple|pink|red)(_background|-background|_bg)?\b/i)
-  if (m) return (m[1].toLowerCase() === 'grey' ? 'gray' : m[1].toLowerCase()) + (m[2] ? '_bg' : '')
+  const m = classOf(el).match(/(?:highlight|block-color|color|text)-(gray|grey|brown|orange|yellow|green|teal|blue|purple|pink|red)(_background|-background|_bg)?\b/i)
+  if (m) return ({ grey: 'gray', teal: 'green' }[m[1].toLowerCase()] || m[1].toLowerCase()) + (m[2] ? '_bg' : '') // 노션 안쪽 이름은 초록이 teal
+  const nh = el.getAttribute('data-notion-highlight') // 노션에서 글자 일부를 복사한 HTML
+  if (nh) { const c = notionColor(nh.replace(/^teal/, 'green')); if (c) return c }
   const st = el.getAttribute('style') || ''
   const bg = st.match(/background(?:-color)?\s*:\s*([^;]+)/i), fg = st.match(/(?:^|[;\s])color\s*:\s*([^;]+)/i)
   return (bg && nearestColor(bg[1], 'b')) || (fg && nearestColor(fg[1], 't')) || null
@@ -52,6 +59,7 @@ function inlineHtmlOf(nodes, pre = false) {
     if (n.nodeType !== 1 || SKIP_TAGS.has(n.tagName)) continue
     const tag = n.tagName
     if (tag === 'BR') { s += '<br>'; continue }
+    if (/\bnotion-inline-code-container\b/.test(classOf(n))) { s += `<code>${escapeHtml(n.textContent)}</code>`; continue } // 노션 인라인 코드(안쪽 칸의 색은 코드 모양일 뿐)
     if (tag === 'TIME' && n.hasAttribute('data-date')) { s += `<time data-date="${escapeHtml(n.getAttribute('data-date'))}"${n.hasAttribute('data-remind') ? ` data-remind="${escapeHtml(n.getAttribute('data-remind'))}"` : ''}>${escapeHtml(n.textContent)}</time>`; continue } // 날짜 칩(정화가 값을 검사한다)
     if (tag === 'IMG') { const alt = (n.getAttribute('alt') || '').trim(); if (alt && [...alt].length <= 2) s += escapeHtml(alt); continue } // 그림 이모지
     const st = n.getAttribute('style') || ''
@@ -224,7 +232,7 @@ function htmlToBlocks(html) {
     let body = texts.join('<br>')
     if (type === 'callout' && !icon) {
       const m = body.match(/^(\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic})*)\s*/u)
-      if (m) { icon = m[1]; body = body.slice(m[0].length) }
+      if (m) { icon = m[1]; body = body.slice(m[0].length).replace(/^(?:\s|<br>)+/, '') } // 아이콘만 든 첫 줄(노션 HTML)이면 그 줄바꿈도
     }
     const b = emit(newBlock(type, { html: body }), ctx)
     if (icon) b.icon = icon

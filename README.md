@@ -141,8 +141,11 @@ shows what will be added or replaced and waits for **Allow**, **Allow all in thi
 button under the input to **Read only** to keep it from changing anything. Each change is one step in the
 undo history, so **Ctrl+Z** takes it back.
 
-The chat starts with the current page; add other pages with `@`. It uses your own OpenAI or OpenRouter API key
-(document menu › **AI provider**). The key and the chat history stay in your browser and are never written into the file.
+The chat starts with the current page; add other pages with `@`. It uses your own OpenAI or OpenRouter API key,
+or a local model server such as Ollama or LM Studio (document menu › **AI provider**). The key and the chat history
+stay in your browser and are never written into the file. A local server keeps everything on your computer and works
+offline; allow the page in its CORS setting (Ollama: `OLLAMA_ORIGINS=*`, LM Studio: **Enable CORS**) and give the
+model a context length of 32k tokens or more.
 
 ![Asking the AI chat to summarize Weekly Sync and move its action items to Launch Plan: it reads both pages, asks before adding a summary callout and three rows, and the new tasks appear in the Launch Plan table](docs/media/ai-chat.gif)
 
@@ -166,6 +169,9 @@ If both sides changed, it asks which version to keep.
   that show up in the sidebar **Inbox**, add emoji with `:name:`.
 - **Cloud saving**: choose **Connect to cloud / file / WebDAV…** in the document menu to save to Dropbox or Google Drive
   as you type, straight from the browser. You register your own Dropbox or Google app once and enter its credentials.
+  While connected, edits are saved **only to the cloud file**: the HTML file you opened keeps the content it had before
+  you connected. Open that file again in the same browser and it offers to reconnect and load the latest content;
+  to keep a local copy of the latest content, use **Download a copy**.
 - **WebDAV server saving**: put `ophidian.html` on a WebDAV server (for example Apache `mod_dav`, rclone `serve webdav`
   or WsgiDAV) and open it from there. Ophidian sends an `OPTIONS` request for the file, and if the server answers with a
   `DAV` header, every edit is written back to the same address with `PUT`, guarded by `If-Match` so a save made

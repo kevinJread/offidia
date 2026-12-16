@@ -19,6 +19,10 @@ body.side-hidden .topbar{padding-left:46px}
 .status.busy .dot{background:var(--accent)}
 .status.warn .dot,.status.bad .dot{background:var(--warn)}
 .status.bad{color:var(--danger)}
+/* 오래 걸리는 저장의 진행(sync-progress.js): 비율 막대 · 숫자가 바뀌어도 글 폭이 흔들리지 않게 */
+.status.busy{font-variant-numeric:tabular-nums}
+.status .sbar{flex:none;width:40px;height:4px;border-radius:2px;background:var(--line);overflow:hidden}
+.status .sbar>i{display:block;height:100%;background:var(--accent)}
 .mode-btn{border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:4px 12px;cursor:pointer;font-weight:500}
 .mode-btn:hover{background:var(--hover)}
 /* 이어 온 문서 버리기: 완료 · 편집 단추 옆, 이어 온 문서일 때만 */

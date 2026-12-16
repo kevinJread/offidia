@@ -10,6 +10,7 @@
 // · 모든 디스크 읽기/쓰기는 diskTask로 한 줄로 세운다: 우리 쓰기를 외부 수정으로 착각하지 않게.
 // · 클라우드(cloud-core.js) · 서버(sync-dav.js): F.handle이 그 파일이면 스탬프는 서버의 버전(rev)이고, 쓰기는 handle.save가
 //   "마지막으로 본 버전일 때만" 한다(어긋나면 ConflictError → 아래 외부 변경 처리). 간격은 handle.pace를 따른다.
+// · 진행: 쓰기가 오래 걸리면 상태 표시에 보낸 비율과 남은 시간을 보인다(sync-progress.js). handle.save는 셋째 인자로 onProgress를 받는다.
 const hasFsa = typeof window.showOpenFilePicker === 'function'
 const F = {
   // shell: 파일에서 문서를 뺀 셸(문서 블록이 비고 자산 블록이 없다) · lastBody · lastAssets: 파일에 마지막으로 있던 문서 블록의 글과 자산 블록들 · size: 그 문서의 크기
@@ -17,6 +18,7 @@ const F = {
   timer: 0, firstPending: 0, flushQueued: false, pollQueued: false, writing: false,
   conflict: null, error: null, savedAt: null, poll: 0,
   own: false, // 이은 곳이 이 페이지 자신의 파일인가(sync-connect.js의 isOwnBlock)
+  prog: null, // 지금 쓰는 저장의 진행(sync-progress.js의 saveTracker) — 상태 표시가 보낸 비율 · 남은 시간을 보인다
 }
 const stampOf = (f) => (f ? (f.rev != null ? { r: f.rev, s: f.size } : { m: f.lastModified, s: f.size }) : null)
 const sameStamp = (a, f) => !!a && !!f && (a.r != null || f.rev != null ? a.r === f.rev : a.m === f.lastModified && a.s === f.size)
@@ -53,16 +55,23 @@ function renderStatus() {
       : byKind(F.handle, tt('클라우드와 충돌'), tt('서버와 충돌'), tt('디스크와 충돌'))
   }
   else if (F.error) { cls = 'bad'; text = F.error.name === 'NetworkError' ? tt('연결 끊김 · 다시 시도 중') : docTooBigErr(F.error) ? tt('문서가 너무 커서 저장하지 못함 · 눌러서 나누기') : tt('저장 실패 · 다시 시도 중') }
-  else if (F.writing || dirty()) { cls = 'busy'; text = tt('저장 중…') }
+  else if (F.writing || dirty()) { cls = 'busy'; text = (F.writing && F.prog && F.prog.text()) || tt('저장 중…') }
   else { cls = 'ok'; text = F.savedAt ? tt('저장됨 {time}', { time: F.savedAt.toLocaleTimeString(UI_LOCALE) }) : tt('저장됨') }
+  // 오래 걸리는 저장: 보낸 비율의 막대와 툴팁의 보낸 양 · 속도(sync-progress.js)
+  const prog = cls === 'busy' && F.writing && F.prog && F.prog.shown ? F.prog : null, frac = prog ? prog.frac() : -1
   ui.status.className = 'status edit-only ' + cls
-  ui.status.title = F.handle ? tt('편집 내용이 {name}에 실시간으로 저장됩니다', { name: handleLabel(F.handle) })
+  ui.status.title = (F.handle ? (F.handle.cloud && !window.offidiaMobile ? tt('편집 내용이 {name}에 실시간으로 저장됩니다. 이 HTML 파일에는 저장되지 않습니다.', { name: handleLabel(F.handle) })
+    : tt('편집 내용이 {name}에 실시간으로 저장됩니다', { name: handleLabel(F.handle) }))
     : window.offidiaMobile ? tt('문서 설정')
-    : DAV.state === 'yes' ? tt('눌러서 이 페이지를 내준 서버나 클라우드에 연결') : hasFsa ? tt('눌러서 이 HTML 파일이나 클라우드에 연결') : tt('눌러서 클라우드(Dropbox · Google Drive)에 연결')
+    : DAV.state === 'yes' ? tt('눌러서 이 페이지를 내준 서버나 클라우드에 연결') : hasFsa ? tt('눌러서 이 HTML 파일이나 클라우드에 연결') : tt('눌러서 클라우드(Dropbox · Google Drive)에 연결'))
+    + (prog && prog.detail() ? '\n' + prog.detail() : '')
   ui.status.style.cursor = 'pointer'
   if (F.handle) ui.status.setAttribute('aria-haspopup', 'menu')
   else ui.status.removeAttribute('aria-haspopup')
+  const pct = Math.floor(frac * 100)
   ui.status.replaceChildren(...[h('span', { class: 'dot' }), h('span', null, text),
+    frac >= 0 && h('span', { class: 'sbar', role: 'progressbar', 'aria-label': tt('저장 중…'), 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(pct) },
+      h('i', { style: 'width:' + pct + '%' })),
     F.handle && h('span', { style: 'color:var(--faint)' }, '· ' + handleLabel(F.handle))].filter(Boolean))
 }
 function onStatusClick() {
@@ -72,7 +81,7 @@ function onStatusClick() {
   if (hasFsa || davMaybe()) connectFlow()
   else cloudConnectFlow(cloudLink())
 }
-/** 이어져 있을 때 상태 표시를 누르면: 연결 메뉴(끊기, 클라우드면 열 때 바로 연결) */
+/** 이어져 있을 때 상태 표시를 누르면: 연결 메뉴(끊기, 클라우드면 열 때 바로 연결 · 이 HTML 파일에는 저장되지 않는다는 머리와 사본 다운로드) */
 function openConnMenu() {
   const hd = F.handle
   openMenu(ui.status.getBoundingClientRect(), [
@@ -83,6 +92,7 @@ function openConnMenu() {
       } }
         : { label: tt('파일 연결 끊기'), icon: '⛓', hint: hd.name, action: () => { disconnect(true); toast(tt('파일 연결을 끊었습니다')) } },
     hd.cloud && cloudAutoMenuItem(),
+    ...cloudCopyMenuItems(),
   ].filter(Boolean), { keyboard: true, cls: 'conn-menu' })
 }
 
@@ -104,6 +114,8 @@ async function writeNow() {
   if (!handle || F.conflict || !dirty()) { F.firstPending = 0; renderStatus(); return }
   const rev = S.rev
   F.writing = true
+  // 진행: 오래 걸리는 저장이면 상태 표시가 보낸 비율과 남은 시간을 보인다(sync-progress.js). 짧은 저장은 그대로 "저장 중…"
+  const prog = F.prog = saveTracker(renderStatus), onProgress = (sent, total) => prog.progress(sent, total)
   renderStatus()
   try {
     // 저장할 데이터: 작은 문서는 HTML 글 하나, 큰 문서는 Blob(문서 블록 + 자산 블록들 — 문자열 하나로 합치지 않는다)
@@ -112,12 +124,12 @@ async function writeNow() {
     let after
     if (handle.save) {
       // 클라우드 · 서버: 미리 확인하지 않고 "마지막으로 본 버전일 때만" 쓴다. 그 사이 바뀌었으면 ConflictError(아래 catch)
-      after = await handle.save(data, F.stamp)
+      after = await handle.save(data, F.stamp, onProgress)
     } else {
       const file = await handle.getFile()
       if (!sameStamp(F.stamp, file)) { F.seen = stampOf(file); await diskChanged(handle, file); return }
       const w = await handle.createWritable()
-      try { await w.write(data) } catch (err) { try { await w.abort() } catch { /* 무시 */ } throw err }
+      try { await writeChunked(w, data, onProgress) } catch (err) { try { await w.abort() } catch { /* 무시 */ } throw err }
       await w.close()
       after = await handle.getFile()
     }
@@ -160,6 +172,8 @@ async function writeNow() {
     }
   } finally {
     F.writing = false
+    prog.stop()
+    if (F.prog === prog) F.prog = null
     renderStatus()
     if (F.handle === handle && !F.conflict && dirty() && !docTooBigErr(F.error)) scheduleWrite(F.error ? pace().retry : pace().again)
   }

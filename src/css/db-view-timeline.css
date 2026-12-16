@@ -15,6 +15,7 @@
 .tl-c input[type=checkbox]{width:16px;height:16px;margin:0;vertical-align:middle;accent-color:var(--accent);pointer-events:none}
 .editing .tl-c.ed{cursor:pointer}
 .editing .tl-c.ed:hover{background:var(--hover)}
+.editing .tl-c{-webkit-user-select:none;user-select:none}
 /* 제목 칸의 [열기]: 표와 같이 글과 한 줄에 나란히 둔다. 보이면 제목이 그 앞에서 말줄임으로 줄어든다(겹치지 않는다) */
 .tl-c.title{display:flex;align-items:center}
 .tl-c.title>.tv{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}

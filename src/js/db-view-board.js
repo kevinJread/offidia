@@ -45,6 +45,7 @@ function card(dbp, view, r, shown, edit, cls) {
     el.append(h('div', { class: 'cp t-' + p.type, title: p.name }, renderValue(r, p)))
   }
   hierBadge(dbp, r, el)
+  if (edit) el.append(rowMoreBtn(r.id)) // 노션처럼 마우스를 올리면 오른쪽 위에 ⋯(복제·삭제 등)
   if (edit && cls === 'db-card') el.addEventListener('pointerdown', (e) => onCardDown(e, dbp.id, view.id, r.id, el))
   else el.addEventListener('click', (e) => rowClick(e, r.id, el))
   return el

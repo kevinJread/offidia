@@ -163,18 +163,22 @@ function openPersonPop(dbId, rowId, propId, anchor) {
     const input = h('input', { type: 'text', class: 'oq', placeholder: tt('사람 검색 또는 추가'), value: q })
     const curBox = h('div', { class: 'cur' }, ids.map((id) => h('span', { class: 'pill person-pill' }, personFace(id), ' ', personName(id),
       h('b', { class: 'x', title: tt('빼기'), onmousedown: (e) => e.preventDefault(), onclick: () => pick({ id }) }, svgIcon('x')))))
-    const ql = q.trim().toLowerCase()
-    items = peopleOf().filter((p) => !ql || p.name.toLowerCase().includes(ql) || str(p.email).toLowerCase().includes(ql)).sort((a, b) => cmpText(a.name, b.name)).map((p) => ({ id: p.id }))
-    if (q.trim() && !peopleOf().some((p) => p.name.toLowerCase() === ql)) items.push({ create: q.trim() })
-    if (active >= items.length) active = Math.max(0, items.length - 1)
-    const list = h('div', { class: 'olist' }, items.map((it, i) => h('div', { class: 'oi' + (i === active ? ' active' : ''), onmousedown: (e) => e.preventDefault(), onclick: () => pick(it), onmousemove: () => { if (active !== i) { active = i; for (const [k, el] of Array.from(list.children).entries()) el.classList.toggle('active', k === i) } } },
-      it.id ? [personChip(it.id), ids.includes(it.id) ? h('span', { class: 'ck' }, svgIcon('check')) : null]
-        : [h('span', { class: 'faint' }, tt('추가') + ' '), h('span', { class: 'person' }, h('span', { class: 'pf', dataset: { c: 'gray' } }, personInitial(it.create)), h('span', { class: 'pn' }, it.create))])))
-    if (!items.length) list.append(h('div', { class: 'faint pad' }, tt('이름을 입력해 사람을 추가하세요')))
-    input.addEventListener('input', () => { q = input.value; active = 0; rebuildPop() })
+    const list = h('div', { class: 'olist' })
+    const paint = () => { // 입력칸은 그대로 두고 목록만 다시 그린다(한글 조합이 끊기지 않게)
+      const ql = q.trim().toLowerCase()
+      items = peopleOf().filter((p) => !ql || p.name.toLowerCase().includes(ql) || str(p.email).toLowerCase().includes(ql)).sort((a, b) => cmpText(a.name, b.name)).map((p) => ({ id: p.id }))
+      if (q.trim() && !peopleOf().some((p) => p.name.toLowerCase() === ql)) items.push({ create: q.trim() })
+      if (active >= items.length) active = Math.max(0, items.length - 1)
+      list.replaceChildren(...items.map((it, i) => h('div', { class: 'oi' + (i === active ? ' active' : ''), onmousedown: (e) => e.preventDefault(), onclick: () => pick(it), onmousemove: () => { if (active !== i) { active = i; for (const [k, el] of Array.from(list.children).entries()) el.classList.toggle('active', k === i) } } },
+        it.id ? [personChip(it.id), ids.includes(it.id) ? h('span', { class: 'ck' }, svgIcon('check')) : null]
+          : [h('span', { class: 'faint' }, tt('추가') + ' '), h('span', { class: 'person' }, h('span', { class: 'pf', dataset: { c: 'gray' } }, personInitial(it.create)), h('span', { class: 'pn' }, it.create))])))
+      if (!items.length) list.append(h('div', { class: 'faint pad' }, tt('이름을 입력해 사람을 추가하세요')))
+    }
+    paint()
+    input.addEventListener('input', () => { q = input.value; active = 0; paint() })
     input.addEventListener('keydown', (e) => {
       if (e.isComposing || e.keyCode === 229) return
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (items.length) { active = (active + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length; rebuildPop() } }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (items.length) { active = (active + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length; paint() } }
       else if (e.key === 'Enter') { e.preventDefault(); pick(items[active]) }
       else if (e.key === 'Backspace' && !input.value && ids.length) { e.preventDefault(); pick({ id: ids[ids.length - 1] }) }
     })

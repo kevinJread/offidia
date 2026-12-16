@@ -120,7 +120,14 @@ async function startNewDocument() {
 }
 async function saveNow() {
   endRun()
-  if (F.handle) { await flush(); if (!dirty() && !F.conflict) toast(tt('저장했습니다')); return }
+  if (F.handle) {
+    await flush()
+    if (dirty() || F.conflict) return
+    // 클라우드: Ctrl+S를 누르는 사람은 흔히 이 HTML 파일에 저장되는 줄 안다. 어디에 저장했는지와 이 파일은 그대로라는 것을 밝힌다
+    if (F.handle.cloud && !window.offidiaMobile) toast(tt('{target}에 저장했습니다. 클라우드에 연결된 동안은 이 HTML 파일에 저장되지 않습니다.', { target: handleLabel(F.handle) }), 5000)
+    else toast(tt('저장했습니다'))
+    return
+  }
   if (window.offidiaMobile) return window.offidiaMobile.finishSave(true)
   if (hasFsa || davMaybe()) {
     // 연결 안내에서 고른다: 파일에 연결(실시간 저장) · 사본 다운로드 · 취소(아무것도 하지 않는다)

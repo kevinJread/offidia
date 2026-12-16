@@ -1,24 +1,50 @@
-// ---- AI 프로바이더: OpenAI · OpenRouter API 키 -------------------------------------------
+// ---- AI 프로바이더: OpenAI · OpenRouter API 키, 로컬 모델(Ollama · LM Studio) -------------------
 // AI 기능이 부를 프로바이더, API 키, 기본 모델을 정한다(⋯ 메뉴 › 설정 › AI 프로바이더).
 // 키는 비밀이라 문서(이 HTML 파일의 #offidia-doc)에는 넣지 않고 이 브라우저의 localStorage에만 둔다.
 // 그래서 파일을 저장 · 내보내기 · 사본 다운로드 · 공유해도 키는 따라가지 않는다(테마 설정과 같은 자리).
-// 저장 모양: { active: 'openai'|'openrouter', openai: { key, model }, openrouter: { key, model } } (빈 값은 빼고 적는다)
-// 두 곳 모두 OpenAI 호환 API(…/chat/completions, …/models)여서 주소(base)만 다르다.
+// 저장 모양: { active: 'openai'|'openrouter'|'local', openai: { key, model }, openrouter: { key, model }, local: { base, key, model } } (빈 값은 빼고 적는다)
+// 모두 OpenAI 호환 API(…/chat/completions, …/models)여서 주소(base)만 다르다. 로컬 모델은 이 컴퓨터에서 도는 서버
+// (Ollama · LM Studio · llama.cpp · vLLM …)라 주소를 사용자가 정하고 키는 있을 때만 보낸다. 글이 이 컴퓨터 밖으로 나가지 않는다.
 // 다른 기능은 aiProvider()로 지금 쓸 설정을, aiHeaders()로 요청 머리글을 얻는다.
 const AI_KEY = 'offidia:ai-providers'
 const AI_PROVIDERS = {
   openai: { name: 'OpenAI', base: 'https://api.openai.com/v1', keyUrl: 'https://platform.openai.com/api-keys', keyHint: 'sk-…' },
   openrouter: { name: 'OpenRouter', base: 'https://openrouter.ai/api/v1', keyUrl: 'https://openrouter.ai/settings/keys', keyHint: 'sk-or-…' },
+  local: { name: tt('로컬 모델'), base: '', local: true, keyHint: '' },
 }
 const AI_IDS = Object.keys(AI_PROVIDERS)
 const AI_TIMEOUT = 15000
+const AI_LOCAL_TIMEOUT = 180000 // 로컬 서버는 첫 요청 때 모델을 메모리에 올리느라 오래 걸린다
+// 로컬 서버 주소 바로 넣기(둘 다 기본 포트)
+const AI_LOCAL_PRESETS = [{ name: 'Ollama', base: 'http://localhost:11434/v1' }, { name: 'LM Studio', base: 'http://localhost:1234/v1' }]
+const aiIsLocal = (id) => !!(AI_PROVIDERS[id] && AI_PROVIDERS[id].local)
+/** 쓸 수 있게 채웠나: 클라우드는 키, 로컬은 주소 */
+const aiReady = (id, v) => !!(v && AI_PROVIDERS[id] && (aiIsLocal(id) ? v.base : v.key))
 
-/** 저장된 설정(모양을 맞춰서). 키 · 모델은 늘 문자열 */
+/** 로컬 서버 주소를 고른다: http(s)만, 끝의 / 는 빼고, 경로가 없으면 /v1 을 붙인다(Ollama · LM Studio 모두 /v1). 못 쓰면 '' */
+function aiLocalBase(v) {
+  let s = str(v).trim()
+  if (!s) return ''
+  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(s)) s = 'http://' + s
+  let u
+  try { u = new URL(s) } catch { return '' }
+  if (u.protocol !== 'http:' && u.protocol !== 'https:') return ''
+  return u.origin + (u.pathname.replace(/\/+$/, '') || '/v1')
+}
+/** https 페이지는 http 주소를 막는다(localhost는 예외) → 까닭 | '' */
+function aiLocalBlocked(base) {
+  if (location.protocol !== 'https:' || !/^http:/i.test(base)) return ''
+  let host = ''
+  try { host = new URL(base).hostname } catch { return '' }
+  return /^(localhost|.+\.localhost|127(\.\d+){3}|\[::1\])$/i.test(host) ? '' : tt('https 페이지에서는 localhost가 아닌 http 주소에 연결할 수 없습니다')
+}
+
+/** 저장된 설정(모양을 맞춰서). 키 · 모델 · 주소는 늘 문자열 */
 function aiSettings() {
   const raw = lsGet(AI_KEY, null), s = { active: '' }
   for (const id of AI_IDS) {
     const v = isObj(raw) && isObj(raw[id]) ? raw[id] : {}
-    s[id] = { key: str(v.key).trim(), model: str(v.model).trim() }
+    s[id] = { key: str(v.key).trim(), model: str(v.model).trim(), ...(aiIsLocal(id) ? { base: aiLocalBase(v.base) } : null) }
   }
   if (isObj(raw) && AI_IDS.includes(raw.active)) s.active = raw.active
   return s
@@ -26,27 +52,27 @@ function aiSettings() {
 function aiSaveSettings(s) {
   const out = {}
   for (const id of AI_IDS) {
-    const v = s[id] || {}, key = str(v.key).trim(), model = str(v.model).trim()
-    if (key || model) out[id] = { ...(key ? { key } : null), ...(model ? { model } : null) }
+    const v = s[id] || {}, key = str(v.key).trim(), model = str(v.model).trim(), base = aiIsLocal(id) ? aiLocalBase(v.base) : ''
+    if (key || model || base) out[id] = { ...(base ? { base } : null), ...(key ? { key } : null), ...(model ? { model } : null) }
   }
   if (AI_IDS.includes(s.active) && Object.keys(out).length) out.active = s.active
   lsSet(AI_KEY, Object.keys(out).length ? out : null)
 }
-/** 지금 쓸 프로바이더 { id, name, base, key, model } — 고른 곳에 키가 없으면 키가 있는 다른 곳, 아무 데도 없으면 null.
- *  id를 주면 그곳만 본다. */
+/** 지금 쓸 프로바이더 { id, name, base, key, model } — 고른 곳을 쓸 수 없으면(키 · 주소 없음) 쓸 수 있는 다른 곳,
+ *  아무 데도 없으면 null. id를 주면 그곳만 본다. */
 function aiProvider(id) {
   const s = aiSettings()
   const pick = id ? [id] : [s.active, ...AI_IDS].filter(Boolean)
   for (const k of pick) {
-    if (!AI_PROVIDERS[k] || !s[k].key) continue
+    if (!aiReady(k, s[k])) continue
     const p = AI_PROVIDERS[k]
-    return { id: k, name: p.name, base: p.base, key: s[k].key, model: s[k].model }
+    return { id: k, name: p.name, base: p.local ? s[k].base : p.base, key: s[k].key, model: s[k].model }
   }
   return null
 }
-/** 프로바이더 요청 머리글 */
+/** 프로바이더 요청 머리글(키가 없으면 Authorization은 뺀다 — 로컬 서버) */
 function aiHeaders(p, json = true) {
-  return { Authorization: 'Bearer ' + p.key, ...(json ? { 'Content-Type': 'application/json' } : null) }
+  return { ...(p.key ? { Authorization: 'Bearer ' + p.key } : null), ...(json ? { 'Content-Type': 'application/json' } : null) }
 }
 /** 키 끝 네 자리만 보인다 */
 const aiMask = (key) => (key ? '…' + key.slice(-4) : '')
@@ -59,6 +85,7 @@ function aiStatusHint() {
 function aiKeyWarn(id, key) {
   if (!key) return ''
   if (/\s/.test(key)) return tt('키 가운데에 빈칸이 있습니다')
+  if (aiIsLocal(id)) return ''
   if (id === 'openai' && key.startsWith('sk-or-')) return tt('{name} 키처럼 보입니다', { name: 'OpenRouter' })
   if (id === 'openrouter' && key.startsWith('sk-') && !key.startsWith('sk-or-')) return tt('{name} 키처럼 보입니다', { name: 'OpenAI' })
   return ''
@@ -93,18 +120,61 @@ function aiErrorText(res) {
   if (res.status === 429) return tt('요청이 너무 많거나 한도를 넘었습니다') + (m ? ` (${m})` : '')
   return `HTTP ${res.status}` + (m ? ` · ${m}` : '')
 }
-const aiNetText = (e) => (e && e.name === 'AbortError' ? tt('응답이 없습니다(시간 초과)') : navigator.onLine === false ? tt('오프라인입니다') : tt('연결하지 못했습니다(네트워크 · 방화벽 · 확장 프로그램을 확인하세요)'))
-/** 키를 실제로 써 본다 → { ok, msg }. 받은 모델 목록은 aiModelCache에 둔다(모델 칸의 고르기 목록 · 도구 지원 표시).
+/** 로컬 서버에 닿지 못했을 때. 서버가 꺼졌거나, 이 페이지의 출처를 CORS로 허용하지 않았다(브라우저는 둘을 가려 주지 않는다).
+ *  Ollama는 파일로 연 페이지(출처 null)를 OLLAMA_ORIGINS=* 로만 받는다 */
+function aiLocalNetText() {
+  const origin = location.protocol === 'file:' || location.origin === 'null' ? '*' : location.origin
+  return tt('연결하지 못했습니다. 서버와 CORS 설정을 확인하세요') + ` (Ollama: OLLAMA_ORIGINS=${origin} · LM Studio: Enable CORS)`
+}
+const aiNetText = (e, local = false) => (e && e.name === 'AbortError' ? tt('응답이 없습니다(시간 초과)') : local ? aiLocalNetText()
+  : navigator.onLine === false ? tt('오프라인입니다') : tt('연결하지 못했습니다(네트워크 · 방화벽 · 확장 프로그램을 확인하세요)'))
+/** 로컬 모델의 문맥이 모자라다는 안내. msg가 서버의 "문맥을 넘었다" 오류(LM Studio · llama.cpp · vLLM)가 아니면 ''.
+ *  ctx를 주면(Ollama가 조용히 잘라 낸 것을 알아냈을 때) 그 길이로 만든다 */
+function aiCtxText(msg, ctx = 0) {
+  const m = str(msg)
+  if (!ctx) {
+    if (!/exceeds? (the )?(available )?context|exceed_context|maximum context length|context (size|length|window)[^.]{0,60}(exceed|too (long|small)|not enough|overflow)|n_ctx/i.test(m)) return ''
+    const n = m.match(/n_ctx\\?"?\s*[:=]\s*(\d+)/) || m.match(/context (?:size|length|window)\D{0,20}(\d+)/i) || m.match(/maximum context length is (\d+)/i)
+    ctx = n ? +n[1] : 0
+  }
+  return (ctx ? tt('문맥 길이({n} 토큰)가 모자랍니다', { n: ctx }) : tt('문맥 길이가 모자랍니다')) + '. ' + tt('서버 설정에서 32k 이상으로 늘리세요')
+}
+/** Ollama는 문맥을 넘으면 오류 없이 앞부분(지시 · 도구 정의)을 잘라 내고 답한다. 받은 프롬프트 토큰 수가
+ *  불러 둔 모델의 문맥 길이(/api/ps)에 닿았으면 잘린 것 → 그 길이 | 0(아니거나 모름) */
+async function aiLocalCut(p, model, promptTokens) {
+  const root = p.base.replace(/\/v1$/, '')
+  if (!(promptTokens > 0) || root === p.base) return 0
+  try {
+    const res = await aiFetchJson(root + '/api/ps', { headers: aiHeaders(p, false) })
+    const list = res.ok && res.data && Array.isArray(res.data.models) ? res.data.models.filter(isObj) : []
+    const want = model.includes(':') ? model : model + ':latest'
+    const m = list.find((x) => x.name === model || x.model === model || x.name === want || x.model === want)
+    const ctx = m ? Number(m.context_length) : 0
+    return ctx > 0 && promptTokens >= ctx ? ctx : 0
+  } catch { return 0 }
+}
+/** 키(로컬은 주소)를 실제로 써 본다 → { ok, msg }. 받은 모델 목록은 aiModelCache에 둔다(모델 칸의 고르기 목록 · 도구 지원 표시).
  *  키는 그 프로바이더 주소로만 보낸다 */
-async function aiVerify(id, key) {
-  const p = AI_PROVIDERS[id]
+async function aiVerify(id, key, base = '') {
+  const p = AI_PROVIDERS[id], local = aiIsLocal(id)
   key = str(key).trim()
   if (!p) return { ok: false, msg: tt('모르는 프로바이더입니다') }
-  if (!key) return { ok: false, msg: tt('키를 넣으세요') }
-  if (navigator.onLine === false) return { ok: false, msg: tt('오프라인입니다') }
+  if (local) {
+    base = aiLocalBase(base)
+    if (!base) return { ok: false, msg: tt('서버 주소를 넣으세요') }
+    if (aiLocalBlocked(base)) return { ok: false, msg: aiLocalBlocked(base) }
+  } else {
+    if (!key) return { ok: false, msg: tt('키를 넣으세요') }
+    if (navigator.onLine === false) return { ok: false, msg: tt('오프라인입니다') }
+  }
   const tools = (list) => list.filter((m) => aiToolSupport(id, m).tools === 'yes').length
   const counts = (list) => tt('모델 {n}개', { n: list.length }) + (list.length ? ` (${tt('도구를 쓰는 모델 {n}개', { n: tools(list) })})` : '')
   try {
+    if (local) {
+      const res = await aiFetchModels(id, key, base)
+      if (!res.ok) return { ok: false, msg: aiErrorText(res) }
+      return { ok: true, msg: tt('연결됨') + ' · ' + (res.ids.length ? counts(res.ids) : tt('서버에 모델이 없습니다')) }
+    }
     if (id === 'openai') {
       const res = await aiFetchModels(id, key)
       if (!res.ok) return { ok: false, msg: aiErrorText(res) }
@@ -121,7 +191,7 @@ async function aiVerify(id, key) {
     try { const list = await aiFetchModels(id); if (list.ok) ids = list.ids } catch { /* 목록은 없어도 된다 */ }
     return { ok: true, msg: tt('연결됨') + (d.is_free_tier ? ' · ' + tt('무료 등급') : '') + left + (ids.length ? ' · ' + counts(ids) : '') }
   } catch (e) {
-    return { ok: false, msg: aiNetText(e) }
+    return { ok: false, msg: aiNetText(e, local) }
   }
 }
 
@@ -129,15 +199,17 @@ async function aiVerify(id, key) {
 // AI 채팅은 도구로 페이지를 읽고 바꾸므로, 도구를 못 쓰는 모델은 질문에 답만 한다. 모델을 고를 때 이것을 보인다.
 // 아는 길은 차례로:
 //  1. 써 본 결과: 채팅에서 tools를 받아 주었는지 · 거절했는지, 설정의 "직접 확인"(도구를 붙인 짧은 요청 한 번) — 이 브라우저에 기억한다
-//  2. OpenRouter 모델 목록의 supported_parameters('tools')
+//  2. OpenRouter 모델 목록의 supported_parameters('tools'), 로컬 서버가 알려 주는 능력(Ollama /api/show · LM Studio /api/v0/models)
 //  3. OpenAI 목록에는 능력이 없어 모델 이름으로 짐작한다(확실한 것만. 나머지는 모름 → 직접 확인)
-const AI_MODELS_KEY = 'offidia:ai-models' // { openai: { at, ids }, openrouter: { at, ids, notools } } 받은 모델 목록(비밀 아님)
+// 받은 모델 목록(비밀 아님): { openai: { at, ids }, openrouter: { at, ids, notools }, local: { at, base, ids, tools, notools, nochat } }
+// (로컬은 그 주소의 목록일 때만 쓴다. tools · notools · nochat에 없는 모델은 모름)
+const AI_MODELS_KEY = 'offidia:ai-models'
 const AI_TOOLS_KEY = 'offidia:ai-tool-support' // { 'openai:gpt-x': 1 도구 씀 | 0 못 씀 | -1 채팅 모델이 아님 } 써 보고 안 것
 const AI_MODELS_TTL = 7 * 864e5 // 목록이 이보다 오래되었으면 설정을 열 때 다시 받는다
 // 도구를 못 쓰는 모델이 돌려주는 오류. "도구를 지원하지 않는다"고 분명히 말할 때만 본다: 도구 정의(스키마)가 틀렸다거나
 // 이전 도구 호출의 생각 서명이 빠졌다는 오류도 'tools'라는 말을 담고 있어, 넓게 잡으면 그런 오류를 "도구를 못 쓰는 모델"로 잘못 읽는다
 const AI_NOTOOLS_RE = /no endpoints found that support tool|\b(tools?|tool[ _-]?(use|calls?|calling|choice)|function[ _-]?call\w*)['"]?\s+(is |are )?(not supported|unsupported)|\b(does not|doesn't|do not|cannot|can't) (support|use) (the )?['"]?(tools?|tool[ _-]?(use|calls?|calling)|function[ _-]?call\w*)|unsupported parameter:?\s*['"]?tools\b/i
-const AI_NOCHAT_RE = /not a chat model|v1\/responses|only supported in|not supported in the v1\/chat/i // 채팅(chat/completions)에 못 쓰는 모델
+const AI_NOCHAT_RE = /not a chat model|v1\/responses|only supported in|not supported in the v1\/chat|does not support (chat|generate|completions?)\b/i // 채팅(chat/completions)에 못 쓰는 모델
 const AI_NO_RESPONSES_RE = /responses api|not supported (with|by|in|for) (the )?(v1\/)?responses|(use|only supported in|supported only in) (the )?(v1\/)?chat[ /]completions/i // Responses API를 받지 않는 OpenAI 모델
 const AI_TOOLS_UI = {
   yes: { icon: 'check', short: tt('도구 사용'), text: tt('도구를 씁니다 · 페이지를 읽고 바꾸는 일을 맡길 수 있습니다') },
@@ -147,25 +219,62 @@ const AI_TOOLS_UI = {
 }
 const AI_TOOLS_FROM = { tried: tt('써 보고 확인함'), list: tt('프로바이더의 모델 정보'), name: tt('모델 이름으로 짐작') }
 
-/** 받아 둔 모델 목록 { at, ids, notools } | null */
-function aiModelCache(id) {
+/** 받아 둔 모델 목록 { at, base, ids, tools, notools, nochat } | null. 로컬은 base를 주면 그 주소의 목록만 */
+function aiModelCache(id, base = '') {
   const all = lsGet(AI_MODELS_KEY, null), v = isObj(all) && isObj(all[id]) ? all[id] : null
   if (!v || !Array.isArray(v.ids)) return null
+  if (base && aiIsLocal(id) && v.base !== base) return null
   const strs = (a) => (Array.isArray(a) ? a.filter((x) => typeof x === 'string' && x) : [])
-  return { at: Number(v.at) || 0, ids: strs(v.ids), notools: strs(v.notools) }
+  return { at: Number(v.at) || 0, base: str(v.base), ids: strs(v.ids), tools: strs(v.tools), notools: strs(v.notools), nochat: strs(v.nochat) }
 }
-/** 모델 목록을 받아 둔다 → { ok, status, data, ids }. OpenAI는 키가 있어야 하고, OpenRouter 목록은 키 없이 받는다 */
-async function aiFetchModels(id, key) {
-  const p = AI_PROVIDERS[id]
-  const res = await aiFetchJson(p.base + '/models', id === 'openai' ? { headers: aiHeaders({ key }, false) } : {})
+/** 모델 목록을 받아 둔다 → { ok, status, data, ids }. OpenAI는 키가 있어야 하고, OpenRouter 목록은 키 없이 받는다.
+ *  로컬은 base(서버 주소)로, 키가 있을 때만 보낸다 */
+async function aiFetchModels(id, key, base = '') {
+  const p = AI_PROVIDERS[id], local = aiIsLocal(id)
+  if (local) base = aiLocalBase(base)
+  const res = await aiFetchJson((local ? base : p.base) + '/models', id !== 'openrouter' ? { headers: aiHeaders({ key }, false) } : {})
   if (!res.ok) return { ...res, ids: [] }
   const list = res.data && Array.isArray(res.data.data) ? res.data.data.filter((m) => isObj(m) && typeof m.id === 'string' && m.id) : []
   const ids = list.map((m) => m.id).sort()
   // OpenRouter는 모델마다 받는 매개변수를 알려 준다(없으면 모른다고 보고 도구를 쓴다고 두지 않는다)
-  const notools = id === 'openrouter' ? list.filter((m) => !Array.isArray(m.supported_parameters) || !m.supported_parameters.includes('tools')).map((m) => m.id).sort() : []
+  const caps = id === 'openrouter' ? { notools: list.filter((m) => !Array.isArray(m.supported_parameters) || !m.supported_parameters.includes('tools')).map((m) => m.id).sort() }
+    : local ? await aiLocalCaps(base, key, ids) : {}
   const all = lsGet(AI_MODELS_KEY, null)
-  lsSet(AI_MODELS_KEY, { ...(isObj(all) ? all : null), [id]: { at: Date.now(), ids, ...(notools.length ? { notools } : null) } })
+  const keep = Object.fromEntries(Object.entries(caps).filter(([, v]) => v.length))
+  lsSet(AI_MODELS_KEY, { ...(isObj(all) ? all : null), [id]: { at: Date.now(), ...(local ? { base } : null), ids, ...keep } })
   return { ...res, ids }
+}
+/** 로컬 서버가 알려 주는 모델 능력 → { tools, notools, nochat }. Ollama는 모델마다 /api/show의 capabilities,
+ *  LM Studio는 /api/v0/models 한 번(type · capabilities). 다른 서버이거나 알 수 없으면 빈 목록(모름 → 직접 확인) */
+async function aiLocalCaps(base, key, ids) {
+  const root = base.replace(/\/v1$/, ''), out = { tools: [], notools: [], nochat: [] }
+  if (root === base || !ids.length) return out
+  const get = (path) => aiFetchJson(root + path, { headers: aiHeaders({ key }, false) }).catch(() => ({ ok: false, data: null }))
+  const ver = await get('/api/version') // Ollama만 답한다
+  if (ver.ok && ver.data && typeof ver.data.version === 'string') {
+    const list = ids.slice(0, 60)
+    const caps = await Promise.all(list.map((model) => aiFetchJson(root + '/api/show', { method: 'POST', headers: aiHeaders({ key }), body: JSON.stringify({ model }) })
+      .then((r) => (r.ok && r.data && Array.isArray(r.data.capabilities) ? r.data.capabilities : null), () => null)))
+    list.forEach((m, i) => {
+      const c = caps[i]
+      if (!c) return
+      out[c.includes('tools') ? 'tools' : c.includes('completion') ? 'notools' : 'nochat'].push(m) // completion이 없으면 임베딩 모델
+    })
+    return out
+  }
+  const lms = await get('/api/v0/models')
+  for (const m of lms.ok && lms.data && Array.isArray(lms.data.data) ? lms.data.data : []) {
+    if (!isObj(m) || typeof m.id !== 'string' || !ids.includes(m.id)) continue
+    if (m.type === 'embeddings') out.nochat.push(m.id)
+    else if (Array.isArray(m.capabilities) && m.capabilities.includes('tool_use')) out.tools.push(m.id)
+  }
+  return out
+}
+/** 로컬 서버에서 모델을 비워 두었을 때 쓸 것: 받아 둔 목록에서 도구를 쓰는 첫 모델, 없으면 채팅 모델 */
+function aiLocalPick(base) {
+  const c = aiModelCache('local', base)
+  if (!c) return ''
+  return c.tools[0] || c.ids.find((m) => !c.nochat.includes(m) && !/embed/i.test(m)) || ''
 }
 /** OpenAI 모델 이름으로 짐작 → 'yes' | 'no' | 'nochat' | ''(모름). 미세 조정 모델(ft:기반:…)은 기반 이름으로 본다 */
 function aiGuessOpenAi(model) {
@@ -188,6 +297,12 @@ function aiToolSupport(id, model) {
     if (c) for (const m of [model, model.replace(/:[^/]*$/, '')]) if (c.ids.includes(m)) return { tools: c.notools.includes(m) ? 'no' : 'yes', from: 'list' }
     return { tools: '', from: '' }
   }
+  if (aiIsLocal(id)) {
+    const c = aiModelCache(id)
+    // Ollama는 태그 없이 부르면 ':latest'
+    if (c) for (const m of [model, model + ':latest']) for (const k of ['tools', 'notools', 'nochat']) if (c[k].includes(m)) return { tools: k === 'tools' ? 'yes' : k === 'notools' ? 'no' : 'nochat', from: 'list' }
+    return { tools: '', from: '' }
+  }
   const g = aiGuessOpenAi(model)
   return { tools: g, from: g ? 'name' : '' }
 }
@@ -204,11 +319,12 @@ function aiLearnTools(id, model, tools) {
 /** 도구를 붙인 짧은 요청을 한 번 보내 모델이 도구를 받는지 본다 → { tools: 'yes'|'no'|'nochat'|'', msg }.
  *  채팅과 같은 길로 보낸다(OpenAI는 Responses API, 받지 않는 모델이면 Chat Completions).
  *  받아 주면(200) 곧바로 끊는다(스트림이라 답을 기다리지 않는다). 결과는 aiLearnTools로 기억한다 */
-async function aiProbeTools(id, key, model) {
-  const p = AI_PROVIDERS[id]
+async function aiProbeTools(id, key, model, base = '') {
+  const p = AI_PROVIDERS[id], local = aiIsLocal(id)
   key = str(key).trim(); model = str(model).trim()
-  if (!p || !key || !model) return { tools: '', msg: tt('키와 모델이 있어야 합니다') }
-  if (navigator.onLine === false) return { tools: '', msg: tt('오프라인입니다') }
+  if (local) base = aiLocalBase(base)
+  if (!p || !(local ? base : key) || !model) return { tools: '', msg: local ? tt('서버 주소와 모델이 있어야 합니다') : tt('키와 모델이 있어야 합니다') }
+  if (!local && navigator.onLine === false) return { tools: '', msg: tt('오프라인입니다') }
   // 속성이 빈 객체 스키마를 받지 않는 프로바이더가 있어 선택 인자 하나를 둔다
   const fn = { name: 'ping', description: 'Checks that tool calling works.', parameters: { type: 'object', properties: { note: { type: 'string', description: 'Optional.' } } } }
   const learn = (tools, msg) => { aiLearnTools(id, model, tools); return { tools, msg } }
@@ -218,9 +334,9 @@ async function aiProbeTools(id, key, model) {
     : { model, stream, messages: [{ role: 'user', content: 'Call the ping tool.' }], tools: [{ type: 'function', function: fn }] })
   for (let stream = true, tries = 0; tries < 3; tries++) {
     const ctl = typeof AbortController === 'function' ? new AbortController() : null
-    const timer = ctl && setTimeout(() => ctl.abort(), stream ? AI_TIMEOUT : 4 * AI_TIMEOUT)
+    const timer = ctl && setTimeout(() => ctl.abort(), local ? AI_LOCAL_TIMEOUT : stream ? AI_TIMEOUT : 4 * AI_TIMEOUT)
     try {
-      const r = await fetch(p.base + (api === 'responses' ? '/responses' : '/chat/completions'), { method: 'POST', headers: aiHeaders({ key }), credentials: 'omit', referrerPolicy: 'no-referrer',
+      const r = await fetch((local ? base : p.base) + (api === 'responses' ? '/responses' : '/chat/completions'), { method: 'POST', headers: aiHeaders({ key }), credentials: 'omit', referrerPolicy: 'no-referrer',
         signal: ctl ? ctl.signal : undefined, body: body(stream) })
       if (r.ok) { if (ctl) ctl.abort(); return learn('yes', tt('{model}은(는) 도구를 씁니다', { model })) }
       let data = null
@@ -232,7 +348,7 @@ async function aiProbeTools(id, key, model) {
       if ((r.status === 400 || r.status === 404) && AI_NOCHAT_RE.test(m)) return learn('nochat', tt('{model}은(는) 채팅에 쓸 수 없는 모델입니다', { model }) + ` (${m})`)
       return { tools: '', msg: aiErrorText({ status: r.status, data }) }
     } catch (e) {
-      return { tools: '', msg: aiNetText(e) }
+      return { tools: '', msg: aiNetText(e, local) }
     } finally { clearTimeout(timer) }
   }
   return { tools: '', msg: tt('확인하지 못했습니다') }
@@ -252,7 +368,7 @@ function openAiSettings() {
     rows.map((r) => r.el),
     h('p', { class: 'x-note' }, tt('키는 이 브라우저에만 저장되고 HTML 파일 · 내보내기 · 사본에는 들어가지 않습니다. 로컬 파일로 열면 같은 브라우저로 연 다른 HTML 파일도 이 저장소를 함께 쓰므로, 공용 컴퓨터에서는 다 쓴 뒤 키를 지우세요.')))
   body.addEventListener('keydown', (e) => {
-    if (e.key !== 'Enter' || e.isComposing || !e.target.classList.contains('ai-key')) return // 모델 칸의 Enter는 목록 고르기에 둔다
+    if (e.key !== 'Enter' || e.isComposing || !e.target.matches('.ai-key, .ai-base')) return // 모델 칸의 Enter는 목록 고르기에 둔다
     e.preventDefault()
     const btn = body.closest('.modal') && body.closest('.modal').querySelector('.acts .primary')
     if (btn) btn.click()
@@ -260,14 +376,14 @@ function openAiSettings() {
   const done = modal({ title: tt('AI 프로바이더'), body, actions: [{ label: tt('취소') }, { label: tt('저장'), primary: true, run: () => {
     const next = { active: active.value }
     for (const r of rows) next[r.id] = r.value()
-    // 고른 곳에 키가 없고 다른 한 곳에만 있으면 그곳을 기본으로
-    if (!next[next.active].key) { const other = AI_IDS.find((id) => next[id].key); if (other) next.active = other }
+    // 고른 곳을 쓸 수 없고(키 · 주소 없음) 다른 곳은 쓸 수 있으면 그곳을 기본으로
+    if (!aiReady(next.active, next[next.active])) { const other = AI_IDS.find((id) => aiReady(id, next[id])); if (other) next.active = other }
     aiSaveSettings(next)
     return true
   } }] })
   const modalEl = body.closest('.modal')
   if (modalEl) modalEl.classList.add('ai-modal')
-  const first = rows.find((r) => !r.value().key) || rows[0]
+  const first = rows.find((r) => !aiReady(r.id, r.value())) || rows[0]
   first.focus()
   return done.then((saved) => {
     for (const r of rows) r.dispose()
@@ -275,10 +391,10 @@ function openAiSettings() {
     return !!saved
   })
 }
-/** 프로바이더 한 곳의 칸들 → { id, el, value(), focus(), dispose() } */
+/** 프로바이더 한 곳의 칸들 → { id, el, value(), focus(), dispose() }. 로컬 모델은 서버 주소 칸과 바로 넣기 단추가 있고 키는 선택 */
 function aiProviderRow(id, cur) {
-  const p = AI_PROVIDERS[id], dl = 'ai-models-' + id
-  let seq = 0 // 확인 중에 키를 바꾸면 늦게 온 결과는 버린다
+  const p = AI_PROVIDERS[id], dl = 'ai-models-' + id, local = !!p.local
+  let seq = 0 // 확인 중에 키 · 주소를 바꾸면 늦게 온 결과는 버린다
   const key = h('input', { type: 'password', class: 'ai-key', value: cur.key, placeholder: p.keyHint, autocomplete: 'off', spellcheck: 'false',
     'aria-label': tt('{name} API 키', { name: p.name }), 'data-lpignore': 'true', 'data-1p-ignore': 'true' })
   const eye = h('button', { type: 'button', class: 'ai-eye', title: tt('키 보이기'), 'aria-pressed': 'false', onclick: () => {
@@ -288,26 +404,33 @@ function aiProviderRow(id, cur) {
     eye.title = show ? tt('키 가리기') : tt('키 보이기')
     eye.setAttribute('aria-pressed', String(show))
   } }, svgIcon('eye'))
-  const model = h('input', { type: 'text', class: 'ai-model', value: cur.model, list: dl, autocomplete: 'off', spellcheck: 'false',
-    placeholder: tt('비워 두면 {model}', { model: AI_DEFAULT_MODEL[id] }), 'aria-label': tt('{name} 기본 모델', { name: p.name }) })
+  const base = local ? h('input', { type: 'text', class: 'ai-base', value: cur.base || '', placeholder: AI_LOCAL_PRESETS[0].base, autocomplete: 'off', spellcheck: 'false',
+    inputmode: 'url', 'aria-label': tt('{name} 서버 주소', { name: p.name }) }) : null
+  const baseNow = () => (local ? aiLocalBase(base.value) : '')
+  const ready = () => (local ? !!baseNow() : !!key.value.trim())
+  const model = h('input', { type: 'text', class: 'ai-model', value: cur.model, list: dl, autocomplete: 'off', spellcheck: 'false', 'aria-label': tt('{name} 기본 모델', { name: p.name }) })
   const models = h('datalist', { id: dl })
+  const defModel = () => (local ? aiLocalPick(baseNow()) : AI_DEFAULT_MODEL[id])
   // 고르기 목록: 받아 둔 모델마다 도구를 쓰는지 붙인다. 채팅에 못 쓰는 모델(음성 · 임베딩 …)은 뺀다
   const fillModels = () => {
-    const c = aiModelCache(id)
+    const c = local ? (baseNow() ? aiModelCache(id, baseNow()) : null) : aiModelCache(id)
     models.replaceChildren(...(c ? c.ids : []).map((m) => [m, aiToolSupport(id, m).tools]).filter(([, t]) => t !== 'nochat')
       .map(([m, t]) => h('option', { value: m, label: AI_TOOLS_UI[t].short })))
+    model.placeholder = defModel() ? tt('비워 두면 {model}', { model: defModel() }) : tt('연결 확인 후 목록에서 고르세요')
   }
   // 모델 칸 아래 한 줄: 지금 고른(비우면 기본) 모델이 도구를 쓰는지 · 어떻게 알았는지 · 직접 확인
   let pseq = 0
   const cap = h('div', { class: 'ai-cap' })
-  const probe = h('button', { type: 'button', class: 'ai-probe', title: tt('이 모델에 도구를 붙인 짧은 요청을 한 번 보내 봅니다(요금이 아주 조금 들 수 있습니다)') }, tt('직접 확인'))
-  const modelNow = () => model.value.trim() || AI_DEFAULT_MODEL[id]
+  const probe = h('button', { type: 'button', class: 'ai-probe', title: local ? tt('이 모델에 도구를 붙인 짧은 요청을 한 번 보내 봅니다')
+    : tt('이 모델에 도구를 붙인 짧은 요청을 한 번 보내 봅니다(요금이 아주 조금 들 수 있습니다)') }, tt('직접 확인'))
+  const modelNow = () => model.value.trim() || defModel()
   const paintCap = () => {
     const s = aiToolSupport(id, modelNow()), u = AI_TOOLS_UI[s.tools]
+    cap.hidden = !modelNow()
     cap.dataset.tools = s.tools || 'unknown'
     cap.replaceChildren(...[svgIcon(u.icon), h('span', { class: 'ai-cap-t' }, u.text), s.from && h('span', { class: 'ai-cap-from' }, AI_TOOLS_FROM[s.from]), probe].filter(Boolean))
     probe.textContent = s.from === 'tried' ? tt('다시 확인') : tt('직접 확인')
-    probe.disabled = !key.value.trim() || probe.classList.contains('busy')
+    probe.disabled = !ready() || probe.classList.contains('busy')
   }
   const state = h('span', { class: 'ai-state' })
   const msg = h('span', { class: 'ai-msg', role: 'status' })
@@ -316,44 +439,68 @@ function aiProviderRow(id, cur) {
   const say = (text, kind = '') => { msg.textContent = text; msg.className = 'ai-msg' + (kind ? ' ' + kind : '') }
   const paint = () => {
     const k = key.value.trim()
-    state.textContent = k ? (k === cur.key ? tt('저장된 키 {key}', { key: aiMask(k) }) : tt('새 키 {key}', { key: aiMask(k) })) : cur.key ? tt('저장하면 키를 지웁니다') : tt('키 없음')
-    state.classList.toggle('on', !!k)
-    verify.disabled = !k
-    clear.hidden = !k && !model.value
+    if (local) {
+      const b = baseNow()
+      state.textContent = b ? b.replace(/^https?:\/\//, '') : cur.base ? tt('저장하면 연결을 지웁니다') : tt('연결 안 함')
+      state.classList.toggle('on', !!b)
+    } else {
+      state.textContent = k ? (k === cur.key ? tt('저장된 키 {key}', { key: aiMask(k) }) : tt('새 키 {key}', { key: aiMask(k) })) : cur.key ? tt('저장하면 키를 지웁니다') : tt('키 없음')
+      state.classList.toggle('on', !!k)
+    }
+    verify.disabled = !ready()
+    clear.hidden = !k && !model.value && !(local && base.value.trim())
   }
   key.addEventListener('input', () => { seq++; verify.classList.remove('busy'); say(aiKeyWarn(id, key.value.trim()), 'warn'); paint(); paintCap() })
   model.addEventListener('input', () => { paint(); paintCap() })
+  const onBase = () => {
+    seq++; verify.classList.remove('busy')
+    const raw = base.value.trim(), b = baseNow()
+    say(raw && !b ? tt('http:// 또는 https:// 주소를 넣으세요') : aiLocalBlocked(b), 'warn')
+    paint(); fillModels(); paintCap()
+  }
+  if (local) base.addEventListener('input', onBase)
   verify.addEventListener('click', async () => {
     const my = ++seq
     verify.classList.add('busy'); verify.disabled = true; say(tt('확인하는 중…'))
-    const r = await aiVerify(id, key.value)
+    const r = await aiVerify(id, key.value, local ? base.value : '')
     if (my !== seq || !el.isConnected) return
     verify.classList.remove('busy'); paint()
     say(r.msg, r.ok ? 'ok' : 'err')
-    fillModels(); paintCap()
+    fillModels()
+    if (local && r.ok && !model.value.trim() && defModel()) { model.value = defModel(); paint() } // 처음 연결하면 쓸 모델을 채워 둔다
+    paintCap()
   })
   probe.addEventListener('click', async () => {
     const my = ++pseq, m = modelNow()
     probe.classList.add('busy'); probe.disabled = true; say(tt('{model}에 도구를 붙인 요청을 보내 보는 중…', { model: m }))
-    const r = await aiProbeTools(id, key.value, m)
+    const r = await aiProbeTools(id, key.value, m, local ? base.value : '')
     if (my !== pseq || !el.isConnected) return
     probe.classList.remove('busy')
     say(r.msg, r.tools === 'yes' ? 'ok' : r.tools ? 'warn' : 'err')
     fillModels(); paintCap()
   })
-  clear.addEventListener('click', () => { seq++; pseq++; probe.classList.remove('busy'); key.value = ''; model.value = ''; say(''); paint(); paintCap(); key.focus() })
+  clear.addEventListener('click', () => {
+    seq++; pseq++; probe.classList.remove('busy'); key.value = ''; model.value = ''
+    if (local) base.value = ''
+    say(''); paint(); fillModels(); paintCap(); (local ? base : key).focus()
+  })
+  // 머리: 클라우드는 키 발급 링크, 로컬은 서버 주소 바로 넣기
+  const headEnd = local ? h('span', { class: 'ai-presets' }, AI_LOCAL_PRESETS.map((x) => h('button', { type: 'button', class: 'ai-preset', title: x.base,
+    onclick: () => { base.value = x.base; onBase(); base.focus() } }, x.name)))
+    : h('a', { href: p.keyUrl, target: '_blank', rel: 'noopener noreferrer', class: 'ai-link' }, tt('키 발급') + ' ', svgIcon('arrow-up-right'))
   const el = h('section', { class: 'ai-prov', dataset: { provider: id } },
-    h('div', { class: 'ai-head' }, h('b', null, p.name), state,
-      h('a', { href: p.keyUrl, target: '_blank', rel: 'noopener noreferrer', class: 'ai-link' }, tt('키 발급') + ' ', svgIcon('arrow-up-right'))),
-    h('label', { class: 'ai-field' }, h('span', null, tt('API 키')), h('div', { class: 'ai-keybox' }, key, eye)),
+    h('div', { class: 'ai-head' }, h('b', null, p.name), state, headEnd),
+    local ? h('label', { class: 'ai-field' }, h('span', null, tt('서버 주소')), base) : null,
+    h('label', { class: 'ai-field' }, h('span', null, local ? tt('API 키 (선택)') : tt('API 키')), h('div', { class: 'ai-keybox' }, key, eye)),
     h('label', { class: 'ai-field' }, h('span', null, tt('기본 모델')), model, models), cap,
     h('div', { class: 'ai-tools' }, verify, clear, msg))
   paint(); fillModels(); paintCap()
-  // 저장된 키가 있는데 받아 둔 목록이 없거나 오래되었으면 조용히 다시 받는다(그 프로바이더 주소로만)
+  // 받아 둔 목록이 없거나 오래되었으면 조용히 다시 받는다(그 프로바이더 주소로만). 로컬 서버는 모델을 자주 받고 지우니 열 때마다
   const c = aiModelCache(id)
-  if (cur.key && (!c || Date.now() - c.at > AI_MODELS_TTL) && navigator.onLine !== false) {
+  const stale = local ? !!cur.base : !!cur.key && (!c || Date.now() - c.at > AI_MODELS_TTL) && navigator.onLine !== false
+  if (stale) {
     const my = seq
-    aiFetchModels(id, cur.key).then(() => { if (my === seq && el.isConnected) { fillModels(); paintCap() } }, () => { /* 목록은 없어도 된다 */ })
+    aiFetchModels(id, cur.key, cur.base).then(() => { if (my === seq && el.isConnected) { fillModels(); paintCap() } }, () => { /* 목록은 없어도 된다 */ })
   }
-  return { id, el, value: () => ({ key: key.value.trim(), model: model.value.trim() }), focus: () => key.focus(), dispose: () => { seq++; pseq++ } }
+  return { id, el, value: () => ({ key: key.value.trim(), model: model.value.trim(), ...(local ? { base: baseNow() } : null) }), focus: () => (local ? base : key).focus(), dispose: () => { seq++; pseq++ } }
 }

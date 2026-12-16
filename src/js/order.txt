@@ -92,6 +92,7 @@ db-drag.js
 db-csv.js
 db-colorder.js
 db-multiselect.js
+db-cellsel.js
 db-peek.js
 db-linked.js
 db-row-templates.js
@@ -113,6 +114,7 @@ block-toc-breadcrumb.js
 tex-mathml.js
 block-equation.js
 sync-file.js
+sync-progress.js
 sync-connect.js
 sync-dav.js
 app-mode-save.js
@@ -135,6 +137,7 @@ import-obsidian.js
 import-obsidian-base.js
 import-office.js
 import-notion.js
+paste-notion.js
 import-offidia.js
 doc-split.js
 drop-files.js

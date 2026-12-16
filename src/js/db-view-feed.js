@@ -19,6 +19,7 @@ function feedView(dbp, view, rows, edit) {
         h('span', { class: 'fd-pn' }, p.name), h('span', { class: 'fd-pv' }, renderValue(r, p))))) : null)
     const fb = showBody ? feedBody(r) : null
     if (fb) card.append(fb)
+    if (edit) card.append(rowMoreBtn(r.id))
     return card
   }
   groupedBody(dbp, view, rows, edit, body, mk, {})

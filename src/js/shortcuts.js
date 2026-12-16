@@ -9,8 +9,9 @@ function shortcutLabel(text) {
     : text
 }
 function globalShortcut(e) {
-  if (!(e.ctrlKey || e.metaKey)) return false
+  if (!(e.ctrlKey || e.metaKey) || altGrText(e)) return false // AltGr(= Ctrl+Alt)로 친 글자는 단축키가 아니다
   const c = e.code, plain = !e.altKey && !e.shiftKey, shift = e.shiftKey && !e.altKey, alt = e.altKey && !e.shiftKey
+  const altShift = e.altKey && e.shiftKey
   const composing = e.isComposing || e.keyCode === 229
   const hit = (fn, leave) => {
     e.preventDefault()
@@ -26,6 +27,9 @@ function globalShortcut(e) {
   if (alt && c === 'KeyT') return hit(toggleAllToggles, true)
   if (alt && X_SHORTCUT[c]) return hit(X_SHORTCUT[c], true) // 버전 기록 · 지금 버전 저장
   if (plain && c === 'KeyJ') return hit(aiChatToggle, true) // AI 채팅 (노션과 같은 키)
+  // 노션의 Ctrl+N · Ctrl+Shift+N은 브라우저가 먼저 가져가서(새 창 · 시크릿 창) Alt를 더한 키로 둔다
+  if (alt && c === 'KeyN') return hit(sideNewPage, true) // 새 페이지(사이드바의 +와 같다. 보기 모드면 편집으로)
+  if (altShift && c === 'KeyN') return hit(openPageWindow, true) // 지금 페이지를 새 창으로
   if (S.mode !== 'edit' || composing || pageLocked()) return false
   if (plain && (c === 'Slash' || e.key === '/')) return hit(openBlockCmd)
   if (shift && /^Digit\d$/.test(c)) {
@@ -42,6 +46,7 @@ const SHORTCUTS = [
   [tt('이동 · 보기'), [
     [tt('페이지 검색'), tt('Ctrl+P · Ctrl+K(고른 글자가 없을 때)')], [tt('뒤로 / 앞으로'), 'Ctrl+[ / Ctrl+]'], [tt('상위 페이지로'), 'Ctrl+Shift+U'],
     [tt('사이드바 열기/닫기'), 'Ctrl+\\'], [tt('다크 모드 전환'), 'Ctrl+Shift+L · Ctrl+Alt+L'], [tt('모든 토글 펼치기/접기'), 'Ctrl+Alt+T'],
+    [tt('새 페이지'), 'Ctrl+Alt+N'], [tt('새 창에서 열기'), 'Ctrl+Alt+Shift+N'],
     [tt('바로 저장'), 'Ctrl+S'], [tt('단축키 도움말'), 'Ctrl+Shift+/'],
     [tt('버전 기록'), 'Ctrl+Alt+H'], [tt('지금 버전 저장'), 'Ctrl+Alt+S'], [tt('AI 채팅 열기/닫기'), 'Ctrl+J'],
   ]],
@@ -56,7 +61,9 @@ const SHORTCUTS = [
     [tt('표: 다음 칸 / 이전 칸 · 아래 칸'), 'Tab / Shift+Tab · Enter'],
   ]],
   [tt('데이터베이스'), [
-    [tt('행 선택 / 범위 선택'), tt('Ctrl+클릭 / Shift+클릭')], [tt('고른 행 삭제'), 'Delete'], [tt('행 선택 해제 · 열린 창 닫기'), 'Esc'],
+    [tt('행 선택 / 범위 선택'), tt('Ctrl+클릭 / Shift+클릭')], [tt('여러 행 선택'), tt('표 왼쪽 빈 곳에서 끌기')], [tt('고른 행 삭제'), 'Delete'], [tt('행 선택 해제 · 열린 창 닫기'), 'Esc'],
+    [tt('표: 칸 범위 선택'), tt('칸에서 끌기 · Shift+클릭 · Shift+화살표')], [tt('고른 칸 한꺼번에 바꾸기'), tt('고른 칸 클릭 · Enter')],
+    [tt('고른 칸 비우기 · 복사 · 붙여넣기'), 'Delete · Ctrl+C · Ctrl+V'],
     [tt('창에서 이전 / 다음 행'), 'Ctrl+Shift+K / Ctrl+Shift+J'],
   ]],
   [tt('글자', null, 'keys'), [

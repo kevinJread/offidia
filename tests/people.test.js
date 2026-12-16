@@ -89,6 +89,26 @@ const DOC = {
   eq('undo: the new member goes away with the value', [d.people.map((x) => x.name), d.pages.find((p) => p.id === 'r3').props['c-who']], [['Kim', 'Lee'], ['u-lee']])
   await page.keyboard.press('Control+z'); await page.waitForTimeout(150)
 
+  // ---- 고르기 창의 한글 조합: 칠 때마다 입력칸을 새로 만들면 조합이 끊겨 'ㅈㅏㄱㅏ'처럼 풀린다 ----
+  const cdp = await page.context().newCDPSession(page)
+  const ime = async (syllables) => {
+    for (const steps of syllables) {
+      for (const t of steps) { await cdp.send('Input.imeSetComposition', { text: t, selectionStart: t.length, selectionEnd: t.length }); await page.waitForTimeout(30) }
+      await cdp.send('Input.insertText', { text: steps[steps.length - 1] }); await page.waitForTimeout(30)
+    }
+  }
+  for (const [prop, sel] of [['c-who', '.ppop'], ['c-tag', '.opop']]) {
+    await page.click(`.db-tr[data-row="r3"] [data-prop="${prop}"]`)
+    await page.waitForSelector(`${sel} .oq`)
+    const box = await page.$(`${sel} .oq`)
+    await ime([['ㅈ', '자'], ['ㄱ', '가']])
+    eq(`picker IME (${sel}): syllables compose in the search box`, await page.$eval(`${sel} .oq`, (e) => e.value), '자가')
+    ok(await box.evaluate((e) => e.isConnected && document.activeElement === e), `picker IME (${sel}): the same input stays focused while typing`)
+    ok(/자가/.test(await page.$eval(`${sel} .olist .oi:last-child`, (e) => e.textContent)), `picker IME (${sel}): the list offers the composed name`)
+    await page.keyboard.press('Escape')
+    await page.waitForTimeout(60)
+  }
+
   // ---- 이 앱에서 고치면 최종 편집자가 빠진다 ----
   await ev(`commit(() => setPropVal(pageById('r1'), propById(dbPageOf('db1'), 'c-tag'), ['o2']))`)
   eq('edit here: last edited by is no longer shown · created by stays', await ev(`[pageEditor(pageById('r1')), pageCreator(pageById('r1'))]`), ['', 'u-kim'])

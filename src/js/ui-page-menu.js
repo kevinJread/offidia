@@ -28,6 +28,11 @@ function openPageMenu(id, anchor) {
 }
 // ---- 페이지 메뉴 보강: 이름 바꾸기, 옮기기, 즐겨찾기, 링크 복사, 새 탭에서 열기 -----------------
 const pageUrl = (id) => location.href.split('#')[0] + '#p/' + encodeURIComponent(id)
+/** 지금 페이지를 새 창으로(탭이 아니라 창). 지금 창과 같은 크기로 조금 비껴 연다. */
+function openPageWindow() {
+  const at = (n) => Math.max(0, Math.round(n))
+  window.open(pageUrl(S.pageId), '_blank', `noopener,popup,width=${at(innerWidth)},height=${at(innerHeight)},left=${at(screenX + 32)},top=${at(screenY + 32)}`)
+}
 /** 팝오버를 붙일 자리: 사이드바에 그 페이지의 줄이 보이면 그 줄, 아니면 메뉴를 연 자리. */
 function pageAnchor(id, anchor) {
   const row = $$('.tnode', ui.sidebar).find((n) => n.dataset.id === id && n.contains(anchor instanceof Node ? anchor : null))

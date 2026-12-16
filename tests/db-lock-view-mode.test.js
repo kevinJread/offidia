@@ -30,6 +30,7 @@ const { ok, info, boot, full } = require('./lib/db-full-env')
   // 열 너비·열 순서 끌기
   ok(!(await page.locator('.db-th[data-prop="st"] .rz').isVisible()), 'locked: resize handle hidden')
   await E(`(() => { const th = document.querySelector('.db-th[data-prop="st"]'), rz = th.querySelector('.rz'); startResize({ button: 0, clientX: 100, preventDefault() {}, stopPropagation() {} }, 'D', 'v1', 'st', th); window.dispatchEvent(new PointerEvent('pointermove', { clientX: 180 })); window.dispatchEvent(new PointerEvent('pointerup', { clientX: 180 })) })()`); await same('locked: col resize')
+  await E(`fitCol({ preventDefault() {}, stopPropagation() {} }, 'D', 'v1', 'st', document.querySelector('.db-th[data-prop="st"]'))`); await same('locked: col fit (dblclick)')
   let c
   let u = await J('S.undo.length')
   c = await t.center('.db-th[data-prop="st"]'); const c2 = await t.center('.db-th[data-prop="num"]'); await t.drag(c, { x: c2.x + 30, y: c2.y }); await same('locked: col drag'); ok(await J('S.undo.length') === u, 'locked: col drag makes no undo step')
